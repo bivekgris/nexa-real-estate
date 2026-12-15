@@ -1,0 +1,48 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import "./globals.css";
+
+const siteName = "NEXA";
+
+function BrandLink() {
+  return (
+    <Link href="/" className="wordmark" aria-label={`${siteName} home`}>
+      <span className="brand-mark" aria-hidden="true" />
+      {siteName}
+    </Link>
+  );
+}
+
+export const metadata: Metadata = {
+  title: `${siteName} | Adelaide Real Estate`,
+  description: "Browse sample homes for sale and rent across Adelaide, South Australia.",
+  robots: { index: false, follow: false },
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en-AU">
+      <body>
+        <a href="#main" className="skip-link">Skip to content</a>
+        <header className="site-header">
+          <div className="shell header-content">
+            <BrandLink />
+            <nav aria-label="Main navigation" className="site-nav">
+              <Link href="/?type=buy#listings">Buy</Link>
+              <Link href="/?type=rent#listings">Rent</Link>
+              <Link href="/#search" className="nav-action">Find a home <span aria-hidden="true">↗</span></Link>
+            </nav>
+          </div>
+        </header>
+        {children}
+        <footer className="site-footer">
+          <div className="shell footer-content">
+            <BrandLink />
+            <p>{siteName} · Demonstration listings and imagery</p>
+          </div>
+        </footer>
+      </body>
+    </html>
+  );
+}

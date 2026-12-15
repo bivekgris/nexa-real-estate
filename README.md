@@ -1,0 +1,64 @@
+# NEXA
+
+A learning project for a real estate agency website. The local Next.js app includes a searchable homepage and individual detail pages for fictional Adelaide listings.
+
+## Run it in VS Code
+
+Open this folder in VS Code and use **Terminal → New Terminal**. On Windows, `npm.cmd` runs npm from PowerShell.
+
+```powershell
+npm.cmd ci
+npm.cmd run dev
+```
+
+Run `npm.cmd ci` on a fresh checkout to install the versions recorded in `package-lock.json`. Open [http://127.0.0.1:3000](http://127.0.0.1:3000) while the development server is running. Next.js updates the page when you save source changes. Use `Ctrl+C` in the terminal to stop the server.
+
+## Follow the setup
+
+1. **Install the tools.** `package.json` lists Next.js, React, TypeScript, Tailwind CSS and ESLint. It also defines the commands you run in the terminal. The lockfile records the resolved versions so another machine can reproduce the install.
+2. **Create the route.** `src/app/page.tsx` is the file Next.js serves at `/`. This is the App Router convention. `src/app/layout.tsx` provides the HTML document, metadata, header and footer around the page. When a future route is added, it will use the same root layout.
+3. **Shape the listings.** `src/lib/properties.ts` defines the `Property` type and three sample objects. For example, `bedrooms` is a number, and listing `type` can be `buy` or `rent`. TypeScript flags incompatible values while you edit or build.
+4. **Turn a listing into UI.** `src/components/property-card.tsx` is a React component. It receives one listing through its `property` prop and uses JSX to display the address, photo, price and features. The homepage calls `.map()` on the results to give each matching listing its own card. The stable `id` serves as the React key.
+5. **Style the page.** `src/app/globals.css` imports Tailwind and defines the colours, typography and responsive layout. Utilities such as `object-cover` keep photos filling their frames. Media queries change the property grid from three columns on a wide screen to one on a phone. `public/properties/` contains the local JPEG assets. Next.js’s `Image` component serves sizes suited to the viewport.
+6. **Switch featured properties.** `src/components/hero-banner.tsx` is a Client Component that receives the same property data as the listing cards. React state tracks the active slide so the photo, address and price change together. The homepage handles the property search on the server.
+
+## Trace one search
+
+Try **Rent**, **Bowden** and **2+ bedrooms**. The browser submits an ordinary GET request and shows `/?type=rent&suburb=Bowden&beds=2#listings` in the address bar. `#listings` scrolls to the results section, while `type`, `suburb` and `beds` go to the server as query parameters.
+
+1. `page.tsx` waits for `searchParams` and validates the listing type and bedroom count. It trims and limits suburb text to 60 characters.
+2. `filterProperties()` in `properties.ts` checks each listing against all three conditions. An empty field leaves that condition open. Suburb matching ignores case and accepts partial names.
+3. The page displays the one matching card. Try **Buy** with **Bowden** to see the empty state. Since the selected values are in the URL, refreshing or sharing it preserves the search.
+
+To see the data flow while editing, change the price of the Bowden apartment in `properties.ts`, save the file, then check the card in the browser. To see a TypeScript check, temporarily put quotation marks around the `bedrooms` number and run the type check. Restore the number afterward.
+
+## Open a property page
+
+Click **18 Wattle Lane** in the listings or the carousel. The link uses the property's `id` to open `/properties/norwood-villa`. In `src/app/properties/[id]/page.tsx`, the folder name `[id]` tells Next.js to pass `norwood-villa` to the page as a route parameter.
+
+The page finds that ID in `properties.ts` and displays its photo, price, description and features. The card, carousel and detail page all read the same record. Try changing the price again and checking both pages. During a production build, `generateStaticParams()` tells Next.js which property pages it can prepare in advance.
+
+## Public demo
+
+The GitHub Pages workflow builds a static copy of NEXA on pushes to `master`. In the local app, Next.js reads search filters on the server. In the public demo, the browser reads the same filters and applies them to the sample listings. Both versions use the same layout and property data.
+
+## Verify changes
+
+```powershell
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd run build
+```
+
+ESLint checks the source against code and Next.js rules. TypeScript checks values and component contracts. The build compiles the application for production.
+
+This milestone uses in-code sample data. Supabase, staff sign-in, permissions, admin tools and enquiries are future milestones. The local server binds to `127.0.0.1`, the demo pages request exclusion from search indexing, and `.gitignore` excludes local `.env` files from Git.
+
+## Demo imagery
+
+The built-in image generation tool produced these fictional scenes. The final JPEGs are in `public/properties/`.
+
+- `hero.jpg` — Photorealistic architectural editorial photograph for a premium Adelaide real estate homepage, very wide landscape composition around 2:1. Across the center and right is a low single-storey contemporary Australian home in sandstone with timber soffit, tall warmly lit windows and interior glow, refined straight rooflines, gum tree canopy and native grasses, photographed from its courtyard at early dusk. Left side about 40 percent is naturally dimmer with soft dark foliage, suitable for a white headline overlay. Natural light and texture, warm amber and cool sage, restrained luxury, clean framing, no people, no lettering, no signage, no watermark.
+- `norwood.jpg` — Photorealistic landscape architectural real estate photograph, 3:2. Fictional restored sandstone frontage heritage villa in Norwood Adelaide Australia, pitched charcoal roof, small veranda, modern timber detailing and tidy native garden, premium editorial property photography, warm afternoon sunlight, clearly show the main home, natural colours. No people, writing, signage or watermark.
+- `henley.jpg` — Photorealistic landscape architectural real estate photograph, 3:2. Fictional contemporary two-storey pale limestone and timber coastal house in Henley Beach, South Australia, large windows, soft dune grasses and muted blue sky, photographed from the street at golden hour, premium editorial property photography, natural colours. No people, writing, signage or watermark.
+- `bowden.jpg` — Photorealistic landscape architectural real estate photograph, 3:2. Fictional contemporary brick apartment exterior in Bowden Adelaide Australia, landscaped pocket garden, warm brickwork, generous steel-framed windows, a few balcony plants, leafy street, daylight with soft shadows, premium editorial real estate photography, no people, no writing, no signage, no watermark.
