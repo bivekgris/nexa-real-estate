@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AboutNexa } from "@/components/about-nexa";
 import { HeroBanner } from "@/components/hero-banner";
 import { PropertyCard } from "@/components/property-card";
 import { bedroomOptions, filterProperties, properties, type ListingType, type PropertyFilters } from "@/lib/properties";
@@ -69,6 +70,8 @@ export function PropertyDiscovery({ filters }: { filters: PropertyFilters }) {
           <HeroBanner slides={properties} />
         </div>
       </div>
+
+      <AboutNexa />
 
       <section id="listings" className="shell listings" aria-labelledby="listings-title">
         <div className="listings-heading">

@@ -95,6 +95,8 @@ body {
 }
 
 .nav-action:hover { background: var(--sage); }
+.nav-action-full { display: inline-flex; align-items: center; gap: inherit; }
+.nav-action-compact { display: none; }
 
 .discovery {
   padding-top: clamp(2rem, 4.2vw, 3.75rem);
@@ -303,6 +305,56 @@ body {
 
 .hero-dot[aria-current]::before { width: 0.7rem; border-radius: 999px; background: #eef4e7; }
 
+.about-nexa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: clamp(1.25rem, 4.5vw, 4.5rem);
+  margin-top: clamp(2.25rem, 5vw, 4rem);
+  padding: clamp(1.15rem, 3.5vw, 3rem);
+  border: 1px solid var(--line);
+  border-radius: 1.15rem;
+  background: #edf1e8;
+}
+
+.about-copy h2 {
+  max-width: 21ch;
+  margin-block: 0.55rem 0.85rem;
+  font-size: clamp(1.85rem, 3.1vw, 3rem);
+  font-weight: 720;
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+
+.about-copy > p:not(.eyebrow) { max-width: 58ch; color: var(--muted); line-height: 1.65; }
+
+.about-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+  margin-top: 0.9rem;
+  padding-inline: 0.95rem;
+  border-radius: 0.6rem;
+  background: var(--green);
+  color: var(--white);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.about-link:hover { background: var(--green-dark); }
+
+.about-photo {
+  position: relative;
+  width: 100%;
+  min-height: 12rem;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 0.85rem;
+  background: var(--sage);
+}
+
 .listings { padding-block: clamp(2.65rem, 5vw, 4.25rem) 4.75rem; }
 .listings-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
 .listings h2 { font-size: clamp(1.85rem, 3.15vw, 2.9rem); font-weight: 720; line-height: 1.1; letter-spacing: -0.055em; }
@@ -400,8 +452,15 @@ body {
   .hero-feature { width: min(17rem, 100% - 1.7rem); padding: 0.66rem 2.3rem 0.66rem 0.82rem; }
   .hero-controls { top: 0.85rem; bottom: auto; }
   .hero-control { width: 2.25rem; }
+  .about-nexa { grid-template-columns: minmax(0, 1fr); }
   .listings-heading { flex-wrap: wrap; align-items: start; }
   .property-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 419px) {
+  .site-nav { gap: 0.5rem; }
+  .nav-action-full { display: none; }
+  .nav-action-compact { display: inline; }
 }
 
 @media (prefers-reduced-motion: reduce) {

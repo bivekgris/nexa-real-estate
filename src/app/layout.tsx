@@ -31,7 +31,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <nav aria-label="Main navigation" className="site-nav">
               <Link href="/?type=buy#listings">Buy</Link>
               <Link href="/?type=rent#listings">Rent</Link>
-              <Link href="/#search" className="nav-action">Find a home <span aria-hidden="true">↗</span></Link>
+              <Link href="/#about">About</Link>
+              <Link href="/#search" className="nav-action">
+                <span className="nav-action-full">Find a home <span aria-hidden="true">↗</span></span>
+                <span className="nav-action-compact">Search</span>
+              </Link>
             </nav>
           </div>
         </header>
