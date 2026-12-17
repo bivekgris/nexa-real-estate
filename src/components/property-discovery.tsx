@@ -2,7 +2,8 @@ import Link from "next/link";
 import { AboutNexa } from "@/components/about-nexa";
 import { AppraisalHighlights } from "@/components/appraisal-highlights";
 import { HeroBanner } from "@/components/hero-banner";
-import { NexaApproach } from "@/components/nexa-approach";
+import { NexaContactBanner } from "@/components/nexa-contact-banner";
+import { NexaServices } from "@/components/nexa-services";
 import { PropertyCard } from "@/components/property-card";
 import { PropertyGuides } from "@/components/property-guides";
 import { bedroomOptions, filterProperties, type ListingType, type PropertyFilters } from "@/lib/properties";
@@ -73,35 +74,38 @@ export function PropertyDiscovery({ filters }: { filters: PropertyFilters }) {
       </section>
 
       <AboutNexa />
-      <PropertyGuides />
+      <NexaServices />
 
-      <section id="listings" className="shell listings" aria-labelledby="listings-title">
-        <div className="listings-heading">
-          <div>
-            <h2 id="listings-title">{isFiltered ? "Search results" : "Featured properties"}</h2>
-            <p className="listings-count">{results.length} {resultLabel}{suburb && ` · ${suburb}`}{minBeds > 0 && ` · ${minBeds}+ beds`}</p>
+      <section id="listings" className="listings" aria-labelledby="listings-title">
+        <div className="shell">
+          <div className="listings-heading">
+            <div>
+              <h2 id="listings-title" className="information-heading">{isFiltered ? "Search results" : "Latest properties"}</h2>
+              <p className="listings-count">{results.length} {resultLabel}{suburb && ` · ${suburb}`}{minBeds > 0 && ` · ${minBeds}+ beds`}</p>
+            </div>
+            <div className="listing-filters" role="group" aria-label="Filter by listing type">
+              <Link href={listingHref("", suburb, minBeds)} aria-current={!type ? "true" : undefined}>All</Link>
+              <Link href={listingHref("buy", suburb, minBeds)} aria-current={type === "buy" ? "true" : undefined}>For sale</Link>
+              <Link href={listingHref("rent", suburb, minBeds)} aria-current={type === "rent" ? "true" : undefined}>For rent</Link>
+            </div>
           </div>
-          <div className="listing-filters" role="group" aria-label="Filter by listing type">
-            <Link href={listingHref("", suburb, minBeds)} aria-current={!type ? "true" : undefined}>All</Link>
-            <Link href={listingHref("buy", suburb, minBeds)} aria-current={type === "buy" ? "true" : undefined}>Buy</Link>
-            <Link href={listingHref("rent", suburb, minBeds)} aria-current={type === "rent" ? "true" : undefined}>Rent</Link>
-          </div>
+
+          {results.length ? (
+            <div className="property-grid">
+              {results.map((property) => <PropertyCard key={property.id} property={property} />)}
+            </div>
+          ) : (
+            <div className="empty-state">
+              <p>No properties match this search. Try changing one of the filters.</p>
+              <Link href="/#listings">Clear filters</Link>
+            </div>
+          )}
         </div>
-
-        {results.length ? (
-          <div className="property-grid">
-            {results.map((property) => <PropertyCard key={property.id} property={property} />)}
-          </div>
-        ) : (
-          <div className="empty-state">
-            <p>No properties match this search. Try changing one of the filters.</p>
-            <Link href="/#listings">Clear filters</Link>
-          </div>
-        )}
       </section>
 
       <AppraisalHighlights />
-      <NexaApproach />
+      <PropertyGuides />
+      <NexaContactBanner />
     </main>
   );
 }

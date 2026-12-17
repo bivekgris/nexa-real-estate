@@ -77,7 +77,7 @@ export function NexaPromotions() {
   const pathname = usePathname();
   const [ribbonDismissed, setRibbonDismissed] = useState(false);
 
-  if (/\/appraisal\/?$/.test(pathname)) return null;
+  if (/\/(appraisal|contact)\/?$/.test(pathname)) return null;
 
   return (
     <>

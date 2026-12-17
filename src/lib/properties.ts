@@ -19,6 +19,7 @@ export type Property = {
   suburb: string;
   type: ListingType;
   category: "House" | "Apartment";
+  listedOn: string;
   price: string;
   description: string;
   bedrooms: number;
@@ -35,6 +36,7 @@ export const properties: Property[] = [
     suburb: "Norwood",
     type: "buy",
     category: "House",
+    listedOn: "2026-12-16",
     price: "$1,240,000",
     description: "A sandstone villa with a shaded veranda and native front garden. A central hallway connects the bedrooms to a rear living and dining area, with a separate sitting room at the front of the home.",
     bedrooms: 3,
@@ -49,6 +51,7 @@ export const properties: Property[] = [
     suburb: "Henley Beach",
     type: "buy",
     category: "House",
+    listedOn: "2026-12-13",
     price: "$1,695,000",
     description: "A coastal home in limestone and timber, with full-height glazing facing the garden. The main bedrooms sit upstairs, while a ground-floor bedroom gives guests their own space.",
     bedrooms: 4,
@@ -63,6 +66,7 @@ export const properties: Property[] = [
     suburb: "Bowden",
     type: "rent",
     category: "Apartment",
+    listedOn: "2026-12-15",
     price: "$650 per week",
     description: "An apartment in a brick building with a landscaped shared garden. The open-plan living area opens onto a private balcony, and the second bedroom sits apart from the main bedroom.",
     bedrooms: 2,
@@ -76,10 +80,11 @@ export const properties: Property[] = [
 export function filterProperties(type: ListingType | "", suburb: string, minBeds = 0) {
   const search = suburb.trim().toLowerCase();
 
-  return properties.filter((property) => {
+  const matches = properties.filter((property) => {
     const matchesType = type === "" || property.type === type;
     const matchesSuburb = property.suburb.toLowerCase().includes(search);
 
     return matchesType && matchesSuburb && property.bedrooms >= minBeds;
   });
+  return matches.sort((first, second) => second.listedOn.localeCompare(first.listedOn));
 }

@@ -1,7 +1,15 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, type KeyboardEvent } from "react";
+import { publicPath } from "@/lib/site-paths";
+
+const guidePhotos = [
+  "/properties/henley.jpg",
+  "/hero/home-interior.webp",
+  "/services/managing.webp",
+];
 
 const guides = [
   {
@@ -61,40 +69,45 @@ export function PropertyGuides() {
   }
 
   return (
-    <section id="guides" className="shell property-guides" aria-labelledby="guides-title">
-      <div className="guides-heading">
-        <h2 id="guides-title" className="information-heading">Property guides for Adelaide</h2>
-        <div className="guide-tabs" role="tablist" aria-label="Property guide topics">
-          {guides.map((guide, index) => (
-            <button
-              key={guide.id}
-              ref={(element) => { tabs.current[index] = element; }}
-              id={`guide-tab-${guide.id}`}
-              type="button"
-              role="tab"
-              aria-selected={index === activeIndex}
-              aria-controls={`guide-${guide.id}`}
-              tabIndex={index === activeIndex ? 0 : -1}
-              onClick={() => setActiveIndex(index)}
-              onKeyDown={(event) => moveTab(event, index)}
-            >{guide.label}</button>
-          ))}
-        </div>
-      </div>
-      {guides.map((guide, index) => (
-        <div key={guide.id} id={`guide-${guide.id}`} role="tabpanel" aria-labelledby={`guide-tab-${guide.id}`} hidden={index !== activeIndex}>
-          <p className="guide-intro">{guide.intro}</p>
-          <div className="guide-topics">
-            {guide.topics.map((topic) => (
-              <details key={topic.title} className="guide-topic">
-                <summary>{topic.title}</summary>
-                <ul>{topic.points.map((point) => <li key={point}>{point}</li>)}</ul>
-              </details>
+    <section id="guides" className="property-guides" aria-labelledby="guides-title">
+      <div className="shell">
+        <div className="guides-heading">
+          <h2 id="guides-title" className="information-heading">Property guides for Adelaide</h2>
+          <div className="guide-tabs" role="tablist" aria-label="Property guide topics">
+            {guides.map((guide, index) => (
+              <button
+                key={guide.id}
+                ref={(element) => { tabs.current[index] = element; }}
+                id={`guide-tab-${guide.id}`}
+                type="button"
+                role="tab"
+                aria-selected={index === activeIndex}
+                aria-controls={`guide-${guide.id}`}
+                tabIndex={index === activeIndex ? 0 : -1}
+                onClick={() => setActiveIndex(index)}
+                onKeyDown={(event) => moveTab(event, index)}
+              >{guide.label}</button>
             ))}
           </div>
-          <Link href={guide.href} className="nexa-text-link guide-action">{guide.action} <span aria-hidden="true">→</span></Link>
         </div>
-      ))}
+        {guides.map((guide, index) => (
+          <div key={guide.id} id={`guide-${guide.id}`} role="tabpanel" aria-labelledby={`guide-tab-${guide.id}`} hidden={index !== activeIndex}>
+            <p className="guide-intro">{guide.intro}</p>
+            <div className="guide-topics">
+              {guide.topics.map((topic, topicIndex) => (
+                <details key={topic.title} className="guide-topic">
+                  <summary>
+                    <Image src={publicPath(guidePhotos[topicIndex])} alt="" fill sizes="(max-width: 719px) 95vw, (max-width: 1328px) 32vw, 410px" className="object-cover" />
+                    <span>{topic.title}</span>
+                  </summary>
+                  <ul>{topic.points.map((point) => <li key={point}>{point}</li>)}</ul>
+                </details>
+              ))}
+            </div>
+            <Link href={guide.href} className="nexa-text-link guide-action">{guide.action} <span aria-hidden="true">→</span></Link>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

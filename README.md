@@ -21,6 +21,7 @@ Run `npm.cmd ci` on a fresh checkout to install the versions recorded in `packag
 4. **Turn a listing into UI.** `src/components/property-card.tsx` is a React component. It receives one listing through its `property` prop and uses JSX to display the address, photo, price and features. The homepage calls `.map()` on the results to give each matching listing its own card. The stable `id` serves as the React key.
 5. **Style the page.** `src/app/globals.css` imports Tailwind and defines the colours, typography and responsive layout. It loads the bundled Manrope font and applies it across the site. Media queries change the property grid from three columns on a wide screen to one on a phone. `public/properties/` contains the local JPEG assets. Next.js’s `Image` component serves sizes suited to the viewport.
 6. **Play the homepage video.** `src/components/hero-banner.tsx` uses a native video element with a matching still frame. After the page loads, React asks the browser to play the silent loop unless the visitor prefers reduced motion. The playback button uses the video's play and pause events to update its label. The search form sits above the video and submits its filters as usual.
+7. **Arrange the homepage.** `src/components/property-discovery.tsx` places the video and search above the introduction, service cards, latest listings, appraisal cards, property guides and contact banner. The listings use each property's sample listing date to show the newest first. The contact link opens a demo form that processes sample details in the browser.
 
 ## Trace one search
 
@@ -57,6 +58,8 @@ This milestone uses in-code sample data. Supabase, staff sign-in, permissions, a
 ## Demo imagery
 
 The homepage banner uses an edited clip and still frame from [Modern House Interior by Abdullah | 4K on Pexels](https://www.pexels.com/video/modern-house-interior-5744424/). The files are in `public/hero/`.
+
+The built-in image generation tool created three editorial photos for `public/services/`. The prompts called for a buyer approaching a renovated Adelaide sandstone bungalow, a property manager and owner talking in a contemporary townhouse courtyard, and two friends unpacking in a sunlit South Australian apartment. The scenes use natural light and contain no signage.
 
 The built-in image generation tool produced these fictional scenes. The final JPEGs are in `public/properties/`.
 

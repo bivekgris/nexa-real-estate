@@ -27,20 +27,22 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en-AU">
       <body>
         <a href="#main" className="skip-link">Skip to content</a>
-        <NexaPromotions />
         <header className="site-header">
           <div className="shell header-content">
             <BrandLink />
             <nav aria-label="Main navigation" className="site-nav">
               <Link href="/?type=buy#listings">Buy</Link>
               <Link href="/?type=rent#listings">Rent</Link>
-              <Link href="/#about">About</Link>
+              <Link href="/#services" className="site-nav-extra">Services</Link>
+              <Link href="/#about" className="site-nav-extra">About</Link>
+              <Link href="/contact">Contact</Link>
               <Link href="/#search" className="nav-action">
                 <span className="nav-action-full">Find a home <span aria-hidden="true">↗</span></span>
                 <span className="nav-action-compact">Search</span>
               </Link>
             </nav>
           </div>
+          <NexaPromotions />
         </header>
         {children}
         <footer className="site-footer">
@@ -49,6 +51,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <nav className="footer-information" aria-label="Property information">
               <Link href="/#guides">Property guides</Link>
               <Link href="/appraisal">Appraisals</Link>
+              <Link href="/contact">Contact us</Link>
             </nav>
             <p>{siteName} · Demonstration listings and imagery</p>
           </div>
