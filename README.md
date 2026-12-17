@@ -53,7 +53,45 @@ npm.cmd run build
 
 ESLint checks the source against code and Next.js rules. TypeScript checks values and component contracts. The build compiles the application for production.
 
-This milestone uses in-code sample data. Supabase, staff sign-in, permissions, admin tools and enquiries are future milestones. The local server binds to `127.0.0.1`, the demo pages request exclusion from search indexing, and `.gitignore` excludes local `.env` files from Git.
+The public site uses sample listings and an appraisal preview until you connect a backend. The local server binds to `127.0.0.1`, the demo pages request exclusion from search indexing, and Git ignores local `.env` files.
+
+## Backend and staff accounts
+
+The frontend can stay on GitHub Pages. Supabase handles sign-in, stores listings and appraisal requests, and checks permissions for each request.
+
+| Role | Listings | Appraisals | Staff accounts |
+| --- | --- | --- | --- |
+| Visitor | View published listings | Submit a request | |
+| Editor | Add, edit, publish, and delete listings | View requests | |
+| Admin | Add, edit, publish, and delete listings | View requests, update status, and delete | Create editors |
+
+### Temporary local backend
+
+On Node.js 24, run these commands in one terminal and keep it open. Run `npm.cmd run dev` in a second terminal if the site is off.
+
+```powershell
+npm.cmd ci --prefix supabase/local
+npm.cmd start --prefix supabase/local
+```
+
+The local process prints the path to the temporary admin's credentials file. Sign in at [127.0.0.1:3000/staff](http://127.0.0.1:3000/staff). Use an initial password when creating a local editor. This test backend stores accounts and data in local app data, and it applies the same listing and appraisal permissions as the hosted migration. Run `npm.cmd run verify --prefix supabase/local` while the backend is running to test both roles with sample records.
+
+### Hosted backend
+
+1. Create or link a Supabase project using the [Supabase CLI](https://supabase.com/docs/guides/local-development). Apply the migration with `supabase db push`, and deploy the `create-editor` function with `supabase functions deploy create-editor`. The function checks the caller's role before using the server-side Auth administration API.
+2. Disable public sign-up in the project's Auth settings. Add the intended site's `/staff/` address to the allowed Auth redirect URLs and configure SMTP if staff will set or reset passwords by email.
+3. Create the first Auth user in the Supabase dashboard with a password chosen privately. In the project's SQL editor, replace the example email with that user's email and assign the admin role.
+
+   ```sql
+   update auth.users
+   set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+     || jsonb_build_object('nexa_role', 'admin')
+   where lower(email) = lower('admin@example.com')
+   returning email;
+   ```
+
+4. Copy `.env.example` to `.env.local` and enter the project URL and its `sb_publishable_` key. For the public GitHub Pages build, set those same names as repository Actions variables and run the Pages workflow. Keep the secret and service role keys in Supabase.
+5. Open `/staff/` and sign in. Use **Staff accounts** to create an editor. An editor can use an initial password you provide privately, or set their own password through their email. Listings start as drafts unless **Publish on the website** is selected.
 
 ## Demo imagery
 

@@ -1,0 +1,10 @@
+project_id = "nexa-real-estate"
+
+[auth]
+enable_signup = false
+site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = ["http://127.0.0.1:3000/staff/", "https://bivekgris.github.io/nexa-real-estate/staff/"]
+
+[functions.create-editor]
+# The function verifies the caller against Auth and checks the current role on every request.
+verify_jwt = false

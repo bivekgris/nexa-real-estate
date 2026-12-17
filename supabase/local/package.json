@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "scripts": {
+    "start": "node start.mjs",
+    "verify": "node verify.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@hono/node-server": "2.1.13",
+    "@supabase/lite": "0.11.0"
+  }
+}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { NexaPromotions } from "@/components/nexa-promotions";
+import { backendConfigured } from "@/lib/supabase";
 import "./globals.css";
 import "./information.css";
 
@@ -18,7 +19,9 @@ function BrandLink() {
 
 export const metadata: Metadata = {
   title: `${siteName} | Adelaide Real Estate`,
-  description: "Browse sample homes for sale and rent across Adelaide, South Australia.",
+  description: backendConfigured
+    ? "Browse homes for sale and rent across Adelaide, South Australia."
+    : "Browse sample homes for sale and rent across Adelaide, South Australia.",
   robots: { index: false, follow: false },
 };
 
@@ -52,8 +55,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Link href="/#guides">Property guides</Link>
               <Link href="/appraisal">Appraisals</Link>
               <Link href="/contact">Contact us</Link>
+              {backendConfigured && <Link href="/staff">Staff sign-in</Link>}
             </nav>
-            <p>{siteName} · Demonstration listings and imagery</p>
+            <p>{backendConfigured ? `${siteName} · Adelaide real estate` : `${siteName} · Demonstration listings and imagery`}</p>
           </div>
         </footer>
       </body>

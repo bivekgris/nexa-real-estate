@@ -77,10 +77,10 @@ export const properties: Property[] = [
   },
 ];
 
-export function filterProperties(type: ListingType | "", suburb: string, minBeds = 0) {
+export function filterProperties(type: ListingType | "", suburb: string, minBeds = 0, source: readonly Property[] = properties) {
   const search = suburb.trim().toLowerCase();
 
-  const matches = properties.filter((property) => {
+  const matches = source.filter((property) => {
     const matchesType = type === "" || property.type === type;
     const matchesSuburb = property.suburb.toLowerCase().includes(search);
 

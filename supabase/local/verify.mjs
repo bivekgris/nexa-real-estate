@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { createClient } from "@supabase/supabase-js";
+
+const dataPath = join(process.env.LOCALAPPDATA ?? homedir(), "NEXA", "LocalBackend");
+const { publicKey } = JSON.parse(await readFile(join(dataPath, "settings.json"), "utf8"));
+const adminDetails = await readFile(join(dataPath, "temporary-admin.txt"), "utf8");
+const adminEmail = adminDetails.match(/^Email: (.+)$/m)?.[1];
+const adminPassword = adminDetails.match(/^Password: (.+)$/m)?.[1];
+const editorPath = join(dataPath, "temporary-test-editor.txt");
+const editorEmail = "editor-test@nexa.example";
+
+await writeFile(editorPath, `Email: ${editorEmail}\nPassword: ${randomBytes(24).toString("base64url")}Z9!\n`, {
+  flag: "wx", mode: 0o600,
+}).catch((error) => {
+  if (error.code !== "EEXIST") throw error;
+});
+const editorPassword = (await readFile(editorPath, "utf8")).match(/^Password: (.+)$/m)?.[1];
+
+const makeClient = () => createClient("http://127.0.0.1:54321", publicKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
+const admin = makeClient();
+const editor = makeClient();
+const visitor = makeClient();
+
+function successful(response, label) {
+  assert.equal(response.error, null, `${label}: ${response.error?.message}`);
+  return response.data;
+}
+
+successful(await admin.auth.signInWithPassword({ email: adminEmail, password: adminPassword }), "Admin signs in");
+assert.equal(successful(await admin.rpc("nexa_staff_role"), "Admin role"), "admin");
+const accounts = await admin.functions.invoke("create-editor", { body: { email: editorEmail, password: editorPassword } });
+assert.ok(!accounts.error || accounts.error.context?.status === 409, "Admin can create an editor");
+successful(await editor.auth.signInWithPassword({ email: editorEmail, password: editorPassword }), "Editor signs in");
+assert.equal(successful(await editor.rpc("nexa_staff_role"), "Editor role"), "editor");
+assert.equal((await editor.functions.invoke("create-editor", { body: { email: editorEmail, password: editorPassword } })).error?.context?.status, 403);
+assert.equal((await visitor.functions.invoke("create-editor", { body: { email: editorEmail, password: editorPassword } })).error?.context?.status, 401);
+
+const marker = randomBytes(6).toString("hex");
+const address = `NEXA test ${marker}`;
+let id;
+try {
+  const listing = successful(await editor.from("listings").insert({
+    address, suburb: "Norwood", type: "buy", category: "House", price: "Preview price",
+    description: "Temporary verification record", bedrooms: 3, bathrooms: 2, car_spaces: 1,
+    image_url: "", published: false, listed_on: "2026-12-17",
+  }).select().single(), "Editor adds a draft");
+  id = listing.id;
+  assert.equal(successful(await visitor.from("listings").select("id").eq("id", id), "Public draft check").length, 0);
+  assert.ok((await visitor.from("listings").insert({ address })).error, "Visitors cannot insert listings");
+  successful(await editor.from("listings").update({ published: true, price: "Updated preview price" })
+    .eq("id", id).eq("updated_at", listing.updated_at).select("id").single(), "Editor edits and publishes");
+  assert.equal(successful(await visitor.from("listings").select("id").eq("id", id).single(), "Public published listing").id, id);
+  successful(await editor.from("listings").delete().eq("id", id).select("id").single(), "Editor deletes");
+  id = undefined;
+
+  successful(await visitor.from("appraisals").insert({
+    kind: "rental", property_location: address, requester_name: "NEXA verification",
+    email: "verification@nexa.example", notes: "Temporary verification record",
+  }), "Visitor submits an appraisal");
+  assert.ok((await visitor.from("appraisals").select("id")).error, "Visitors cannot read appraisal requests");
+  const request = successful(await editor.from("appraisals").select("id, status").eq("property_location", address).single(), "Editor reads appraisal");
+  assert.equal(request.status, "new");
+  const editorUpdate = await editor.from("appraisals").update({ status: "closed" }).eq("id", request.id).select("id").maybeSingle();
+  assert.equal(editorUpdate.data, null, "Editors cannot update an appraisal");
+  const editorDelete = await editor.from("appraisals").delete().eq("id", request.id).select("id").maybeSingle();
+  assert.equal(editorDelete.data, null, "Editors cannot delete an appraisal");
+  assert.equal(successful(await admin.from("appraisals").update({ status: "contacted" })
+    .eq("id", request.id).select("status").single(), "Admin updates appraisal").status, "contacted");
+  successful(await admin.from("appraisals").delete().eq("id", request.id).select("id").single(), "Admin deletes appraisal");
+} finally {
+  if (id) await admin.from("listings").delete().eq("id", id);
+  await admin.from("appraisals").delete().eq("property_location", address);
+}
+
+console.log("Verified admin and editor sign-in, editor creation restrictions, listing CRUD, public visibility, and appraisal permissions.");

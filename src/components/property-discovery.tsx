@@ -6,7 +6,7 @@ import { NexaContactBanner } from "@/components/nexa-contact-banner";
 import { NexaServices } from "@/components/nexa-services";
 import { PropertyCard } from "@/components/property-card";
 import { PropertyGuides } from "@/components/property-guides";
-import { bedroomOptions, filterProperties, type ListingType, type PropertyFilters } from "@/lib/properties";
+import { bedroomOptions, filterProperties, type ListingType, type Property, type PropertyFilters } from "@/lib/properties";
 import { publicPath } from "@/lib/site-paths";
 
 const listingTypes = [
@@ -25,9 +25,14 @@ function listingHref(type: ListingType | "", suburb: string, minBeds: number) {
   return search ? `/?${search}#listings` : "/#listings";
 }
 
-export function PropertyDiscovery({ filters }: { filters: PropertyFilters }) {
+export type ListingSource = { status: "loading" | "error" } | { status: "ready"; properties: Property[] };
+
+export function PropertyDiscovery({ filters, listings }: { filters: PropertyFilters; listings?: ListingSource }) {
   const { type, suburb, minBeds } = filters;
-  const results = filterProperties(type, suburb, minBeds);
+  const showResults = !listings || listings.status === "ready";
+  const results = showResults
+    ? filterProperties(type, suburb, minBeds, listings?.status === "ready" ? listings.properties : undefined)
+    : [];
   const isFiltered = Boolean(type || suburb || minBeds);
   const resultLabel = results.length === 1 ? "property" : "properties";
 
@@ -81,7 +86,7 @@ export function PropertyDiscovery({ filters }: { filters: PropertyFilters }) {
           <div className="listings-heading">
             <div>
               <h2 id="listings-title" className="information-heading">{isFiltered ? "Search results" : "Latest properties"}</h2>
-              <p className="listings-count">{results.length} {resultLabel}{suburb && ` · ${suburb}`}{minBeds > 0 && ` · ${minBeds}+ beds`}</p>
+              {showResults && <p className="listings-count">{results.length} {resultLabel}{suburb && ` · ${suburb}`}{minBeds > 0 && ` · ${minBeds}+ beds`}</p>}
             </div>
             <div className="listing-filters" role="group" aria-label="Filter by listing type">
               <Link href={listingHref("", suburb, minBeds)} aria-current={!type ? "true" : undefined}>All</Link>
@@ -90,16 +95,18 @@ export function PropertyDiscovery({ filters }: { filters: PropertyFilters }) {
             </div>
           </div>
 
-          {results.length ? (
+          {listings?.status === "loading" && <p className="empty-state" role="status">Loading properties…</p>}
+          {listings?.status === "error" && <p className="empty-state" role="status">Properties are temporarily unavailable. Please try again shortly.</p>}
+          {showResults && (results.length ? (
             <div className="property-grid">
-              {results.map((property) => <PropertyCard key={property.id} property={property} />)}
+              {results.map((property) => <PropertyCard key={property.id} property={property} live={Boolean(listings)} />)}
             </div>
           ) : (
             <div className="empty-state">
-              <p>No properties match this search. Try changing one of the filters.</p>
-              <Link href="/#listings">Clear filters</Link>
+              <p>{isFiltered ? "No properties match this search. Try changing one of the filters." : "New properties will appear here when they’re listed."}</p>
+              {isFiltered && <Link href="/#listings">Clear filters</Link>}
             </div>
-          )}
+          ))}
         </div>
       </section>
 

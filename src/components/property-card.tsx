@@ -3,20 +3,23 @@ import Link from "next/link";
 import type { Property } from "@/lib/properties";
 import { publicPath } from "@/lib/site-paths";
 
-export function PropertyCard({ property }: { property: Property }) {
+export function PropertyCard({ property, live = false }: { property: Property; live?: boolean }) {
   const titleId = `listing-${property.id}`;
 
   return (
     <article className="property-card">
-      <Link className="property-card-link" href={`/properties/${property.id}`} aria-labelledby={titleId}>
+      <Link className="property-card-link" href={live ? `/listing?id=${property.id}` : `/properties/${property.id}`} aria-labelledby={titleId}>
         <div className="property-photo">
-          <Image
-            src={publicPath(property.image)}
-            alt={property.imageDescription}
-            fill
-            sizes="(max-width: 639px) 95vw, (max-width: 959px) 48vw, (max-width: 1280px) 33vw, 400px"
-            className="object-cover"
-          />
+          {property.image && (
+            <Image
+              src={live ? property.image : publicPath(property.image)}
+              alt={property.imageDescription}
+              fill
+              unoptimized={live || undefined}
+              sizes="(max-width: 639px) 95vw, (max-width: 959px) 48vw, (max-width: 1280px) 33vw, 400px"
+              className="object-cover"
+            />
+          )}
           <span className="listing-tag">
             {property.type === "buy" ? "For sale" : "For rent"}
           </span>
