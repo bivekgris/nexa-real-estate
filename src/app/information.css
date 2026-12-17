@@ -1,0 +1,145 @@
+.nexa-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  width: fit-content;
+  padding: 0.55rem 0.95rem;
+  border-radius: 0.6rem;
+  background: var(--green);
+  color: var(--white);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nexa-button:hover { background: var(--green-dark); }
+.nexa-text-link { color: var(--green-dark); font-size: 0.91rem; font-weight: 700; }
+.nexa-text-link:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+.about-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem 1rem; margin-top: 0.9rem; }
+.about-actions .about-link { margin-top: 0; }
+.footer-information { display: flex; flex-wrap: wrap; gap: 0.45rem 1.15rem; color: var(--green-dark); font-size: 0.88rem; font-weight: 650; }
+.footer-information a:hover { text-decoration: underline; text-underline-offset: 0.22em; }
+
+.appraisal-ribbon { position: sticky; z-index: 10; top: 0; background: var(--green-dark); color: var(--paper); }
+.appraisal-ribbon-inner { display: flex; min-height: 3.35rem; align-items: center; justify-content: center; gap: 0.8rem; padding-block: 0.35rem; }
+.appraisal-ribbon p { font-size: 0.9rem; font-weight: 600; }
+.appraisal-ribbon-link { min-height: 2.35rem; flex-shrink: 0; background: #eff3e9; color: var(--green-dark); }
+.appraisal-ribbon-link:hover { background: #dae6d8; }
+.appraisal-ribbon :focus-visible { outline-color: var(--paper); }
+body:has(.appraisal-ribbon) :is(main[id], main [id]) { scroll-margin-top: 5.25rem; }
+.skip-link { z-index: 11; }
+
+.promotion-close {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 1.45rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.promotion-close:hover { background: rgb(255 255 255 / 14%); }
+
+.updates-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(100% - 2rem, 49rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  overflow: auto;
+  border: 0;
+  border-radius: 1.1rem;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1rem 4rem rgb(15 31 22 / 25%);
+}
+
+.updates-dialog::backdrop { background: rgb(16 29 22 / 65%); }
+.updates-dialog-layout { display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr); }
+.updates-photo { position: relative; min-height: 100%; background: var(--sage); }
+.updates-photo img { object-position: 56% center; }
+.updates-content { position: relative; padding: 3.1rem clamp(1.25rem, 4vw, 2.2rem) 1.5rem; }
+.updates-content .promotion-close { position: absolute; top: 0.4rem; right: 0.45rem; color: var(--green-dark); }
+.updates-content .promotion-close:hover { background: var(--sage); }
+.updates-content h2 { font-size: clamp(1.55rem, 3.5vw, 2rem); font-weight: 730; line-height: 1.1; letter-spacing: -0.04em; }
+.updates-content > p:not(.form-preview-status) { margin-block: 0.55rem 0.8rem; color: var(--muted); font-size: 0.93rem; }
+.updates-dismiss { margin-top: 0.7rem; padding: 0.35rem 0; color: var(--green-dark); font-size: 0.88rem; text-decoration: underline; cursor: pointer; }
+
+.nexa-form { display: grid; gap: 0.9rem; }
+.updates-form { gap: 0.65rem; }
+.nexa-form label { display: grid; gap: 0.3rem; min-width: 0; font-size: 0.9rem; font-weight: 650; }
+.nexa-form :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+  min-height: 2.65rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #b4c3b5;
+  border-radius: 0.5rem;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 450;
+}
+
+.nexa-form textarea { resize: vertical; }
+.nexa-form .form-checkbox { display: flex; align-items: start; gap: 0.5rem; font-size: 0.85rem; font-weight: 550; }
+.form-checkbox input { appearance: auto; margin-top: 0.16rem; accent-color: var(--green); }
+.form-optional { color: var(--muted); font-weight: 450; }
+.form-preview-note, .form-preview-status { padding: 0.65rem 0.75rem; border-radius: 0.45rem; background: var(--sage); color: var(--green-dark); font-size: 0.87rem; }
+.form-preview-status { font-weight: 650; }
+
+.information-heading { color: var(--ink); font-size: clamp(1.8rem, 3.6vw, 3rem); font-weight: 720; line-height: 1.1; letter-spacing: -0.048em; }
+.property-guides { margin-top: clamp(3rem, 6vw, 5.3rem); padding-bottom: 0.7rem; }
+.guides-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.9rem 1.6rem; }
+.guide-tabs { display: flex; max-width: 100%; gap: 0.25rem; padding: 0.23rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--white); }
+.guide-tabs button { min-height: 2.6rem; padding-inline: clamp(0.5rem, 2vw, 1.25rem); border-radius: 0.55rem; color: var(--green-dark); font-size: 0.92rem; font-weight: 650; cursor: pointer; }
+.guide-tabs button:hover { background: var(--sage); }
+.guide-tabs button[aria-selected="true"] { background: var(--green); color: var(--white); }
+.guide-intro { margin-block: 0.95rem; color: var(--muted); }
+.guide-topics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; align-items: start; }
+.guide-topic { overflow: hidden; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--white); }
+.guide-topic summary { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 3.65rem; padding: 0.6rem 0.9rem; color: var(--green-dark); font-weight: 700; list-style: none; cursor: pointer; }
+.guide-topic summary::-webkit-details-marker { display: none; }
+.guide-topic summary::after { content: "+" / ""; font-size: 1.2rem; font-weight: 500; }
+.guide-topic[open] summary::after { content: "−" / ""; }
+.guide-topic summary:hover, .guide-topic[open] summary { background: #edf1e8; }
+.guide-topic summary:focus-visible { outline-offset: -3px; }
+.guide-topic ul { display: grid; gap: 0.55rem; margin: 0; padding: 0.8rem 0.9rem 1rem 2rem; color: var(--muted); font-size: 0.92rem; list-style: disc; }
+.guide-action { display: inline-block; margin-top: 1rem; }
+
+.appraisal-highlights { padding-bottom: clamp(3rem, 6vw, 5.3rem); }
+.appraisal-highlights-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(0.9rem, 2.5vw, 1.7rem); margin-top: 1.2rem; }
+.appraisal-highlight { overflow: hidden; border: 1px solid var(--line); border-radius: 1rem; background: var(--white); }
+.appraisal-highlight:nth-child(2) { background: #edf1e8; }
+.appraisal-highlight-photo { position: relative; aspect-ratio: 16 / 7; background: var(--sage); }
+.appraisal-highlight-copy { padding: clamp(1.1rem, 3vw, 2rem); }
+.appraisal-highlight h3 { font-size: clamp(1.25rem, 2.5vw, 1.85rem); font-weight: 720; letter-spacing: -0.035em; }
+.appraisal-highlight p { max-width: 50ch; margin-block: 0.6rem 1rem; color: var(--muted); line-height: 1.6; }
+
+.appraisal-page { display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr); align-items: start; gap: clamp(1.5rem, 6vw, 5.5rem); min-height: 65vh; padding-block: clamp(2rem, 5vw, 4.5rem); }
+.appraisal-back { display: inline-block; margin-bottom: 1rem; color: var(--green-dark); font-size: 0.9rem; font-weight: 650; }
+.appraisal-back:hover { text-decoration: underline; }
+.appraisal-page-copy h1 { margin-bottom: 0.85rem; font-size: clamp(2.15rem, 5vw, 4.1rem); line-height: 1.03; letter-spacing: -0.058em; font-weight: 725; }
+.appraisal-page-copy p, .appraisal-page-copy ul { max-width: 52ch; color: var(--muted); line-height: 1.65; }
+.appraisal-page-copy h2 { margin-top: 1.6rem; font-size: 1.2rem; font-weight: 720; }
+.appraisal-page-copy ul { margin-top: 0.65rem; padding-left: 1.25rem; list-style: disc; }
+.appraisal-form { padding: clamp(1rem, 3vw, 2rem); border: 1px solid var(--line); border-radius: 1rem; background: var(--white); }
+.appraisal-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
+
+@media (max-width: 719px) {
+  .guide-topics, .appraisal-page { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 639px) {
+  .appraisal-ribbon-inner { gap: 0.45rem; }
+  .appraisal-ribbon p, .appraisal-ribbon-link { font-size: 0.8rem; }
+  .appraisal-ribbon-link { padding-inline: 0.55rem; }
+  .appraisal-ribbon .promotion-close { width: 1.95rem; }
+  .updates-dialog-layout, .appraisal-highlights-grid, .appraisal-form-row { grid-template-columns: minmax(0, 1fr); }
+  .updates-photo { display: none; }
+  .guide-tabs { justify-content: space-between; width: 100%; }
+  .guide-tabs button { flex: 1; }
+}

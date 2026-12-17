@@ -7,15 +7,16 @@ export function AboutNexa() {
     <section id="about" className="shell about-nexa" aria-labelledby="about-title">
       <div className="about-copy">
         <p className="eyebrow">Who we are</p>
-        <h2 id="about-title">A clearer way to find your next home</h2>
+        <h2 id="about-title">A new name in Adelaide real estate</h2>
         <p>
-          We’re NEXA. We bring Adelaide homes for sale and rent together in one place, with clear prices,
-          photos and the details that help you compare. From the city to the coast, explore the homes and
-          neighbourhoods that suit you at your own pace.
+          We’re NEXA, a new real estate brand focused on Adelaide. We’re building a place to explore homes,
+          find practical answers and work out what to do next. Start with a guide, look through the listings
+          or see what to bring to your first appraisal conversation.
         </p>
-        <Link href="/#listings" className="about-link">
-          Browse all properties <span aria-hidden="true">→</span>
-        </Link>
+        <div className="about-actions">
+          <Link href="/#guides" className="about-link">Explore property guides <span aria-hidden="true">→</span></Link>
+          <Link href="/#listings" className="nexa-text-link">Browse all properties</Link>
+        </div>
       </div>
       <div className="about-photo">
         <Image

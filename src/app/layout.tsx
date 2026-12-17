@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { NexaPromotions } from "@/components/nexa-promotions";
 import "./globals.css";
+import "./information.css";
 
 const siteName = "NEXA";
 
@@ -25,6 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en-AU">
       <body>
         <a href="#main" className="skip-link">Skip to content</a>
+        <NexaPromotions />
         <header className="site-header">
           <div className="shell header-content">
             <BrandLink />
@@ -43,6 +46,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <footer className="site-footer">
           <div className="shell footer-content">
             <BrandLink />
+            <nav className="footer-information" aria-label="Property information">
+              <Link href="/#guides">Property guides</Link>
+              <Link href="/appraisal">Appraisals</Link>
+            </nav>
             <p>{siteName} · Demonstration listings and imagery</p>
           </div>
         </footer>

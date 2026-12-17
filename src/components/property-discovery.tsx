@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { AboutNexa } from "@/components/about-nexa";
+import { AppraisalHighlights } from "@/components/appraisal-highlights";
 import { HeroBanner } from "@/components/hero-banner";
 import { NexaApproach } from "@/components/nexa-approach";
 import { PropertyCard } from "@/components/property-card";
+import { PropertyGuides } from "@/components/property-guides";
 import { bedroomOptions, filterProperties, properties, type ListingType, type PropertyFilters } from "@/lib/properties";
 import { publicPath } from "@/lib/site-paths";
 
@@ -73,6 +75,7 @@ export function PropertyDiscovery({ filters }: { filters: PropertyFilters }) {
       </div>
 
       <AboutNexa />
+      <PropertyGuides />
 
       <section id="listings" className="shell listings" aria-labelledby="listings-title">
         <div className="listings-heading">
@@ -99,6 +102,7 @@ export function PropertyDiscovery({ filters }: { filters: PropertyFilters }) {
         )}
       </section>
 
+      <AppraisalHighlights />
       <NexaApproach />
     </main>
   );
