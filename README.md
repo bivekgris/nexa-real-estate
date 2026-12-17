@@ -19,8 +19,8 @@ Run `npm.cmd ci` on a fresh checkout to install the versions recorded in `packag
 2. **Create the route.** `src/app/page.tsx` is the file Next.js serves at `/`. This is the App Router convention. `src/app/layout.tsx` provides the HTML document, metadata, header and footer around the page. When a future route is added, it will use the same root layout.
 3. **Shape the listings.** `src/lib/properties.ts` defines the `Property` type and three sample objects. For example, `bedrooms` is a number, and listing `type` can be `buy` or `rent`. TypeScript flags incompatible values while you edit or build.
 4. **Turn a listing into UI.** `src/components/property-card.tsx` is a React component. It receives one listing through its `property` prop and uses JSX to display the address, photo, price and features. The homepage calls `.map()` on the results to give each matching listing its own card. The stable `id` serves as the React key.
-5. **Style the page.** `src/app/globals.css` imports Tailwind and defines the colours, typography and responsive layout. Utilities such as `object-cover` keep photos filling their frames. Media queries change the property grid from three columns on a wide screen to one on a phone. `public/properties/` contains the local JPEG assets. Next.js’s `Image` component serves sizes suited to the viewport.
-6. **Switch featured properties.** `src/components/hero-banner.tsx` is a Client Component that receives the same property data as the listing cards. React state tracks the active slide so the photo, address and price change together. The homepage handles the property search on the server.
+5. **Style the page.** `src/app/globals.css` imports Tailwind and defines the colours, typography and responsive layout. It loads the bundled Manrope font and applies it across the site. Media queries change the property grid from three columns on a wide screen to one on a phone. `public/properties/` contains the local JPEG assets. Next.js’s `Image` component serves sizes suited to the viewport.
+6. **Play the homepage video.** `src/components/hero-banner.tsx` uses a native video element with a matching still frame. After the page loads, React asks the browser to play the silent loop unless the visitor prefers reduced motion. The playback button uses the video's play and pause events to update its label. The search form sits above the video and submits its filters as usual.
 
 ## Trace one search
 
@@ -34,9 +34,9 @@ To see the data flow while editing, change the price of the Bowden apartment in 
 
 ## Open a property page
 
-Click **18 Wattle Lane** in the listings or the carousel. The link uses the property's `id` to open `/properties/norwood-villa`. In `src/app/properties/[id]/page.tsx`, the folder name `[id]` tells Next.js to pass `norwood-villa` to the page as a route parameter.
+Click **18 Wattle Lane** in the listings. The link uses the property's `id` to open `/properties/norwood-villa`. In `src/app/properties/[id]/page.tsx`, the folder name `[id]` tells Next.js to pass `norwood-villa` to the page as a route parameter.
 
-The page finds that ID in `properties.ts` and displays its photo, price, description and features. The card, carousel and detail page all read the same record. Try changing the price again and checking both pages. During a production build, `generateStaticParams()` tells Next.js which property pages it can prepare in advance.
+The page finds that ID in `properties.ts` and displays its photo, price, description and features. The card and detail page both read the same record. Try changing the price again and checking both pages. During a production build, `generateStaticParams()` tells Next.js which property pages it can prepare in advance.
 
 ## Public demo
 
@@ -55,6 +55,8 @@ ESLint checks the source against code and Next.js rules. TypeScript checks value
 This milestone uses in-code sample data. Supabase, staff sign-in, permissions, admin tools and enquiries are future milestones. The local server binds to `127.0.0.1`, the demo pages request exclusion from search indexing, and `.gitignore` excludes local `.env` files from Git.
 
 ## Demo imagery
+
+The homepage banner uses an edited clip and still frame from [Modern House Interior by Abdullah | 4K on Pexels](https://www.pexels.com/video/modern-house-interior-5744424/). The files are in `public/hero/`.
 
 The built-in image generation tool produced these fictional scenes. The final JPEGs are in `public/properties/`.
 

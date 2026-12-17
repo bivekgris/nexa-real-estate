@@ -5,7 +5,7 @@ import { HeroBanner } from "@/components/hero-banner";
 import { NexaApproach } from "@/components/nexa-approach";
 import { PropertyCard } from "@/components/property-card";
 import { PropertyGuides } from "@/components/property-guides";
-import { bedroomOptions, filterProperties, properties, type ListingType, type PropertyFilters } from "@/lib/properties";
+import { bedroomOptions, filterProperties, type ListingType, type PropertyFilters } from "@/lib/properties";
 import { publicPath } from "@/lib/site-paths";
 
 const listingTypes = [
@@ -32,13 +32,13 @@ export function PropertyDiscovery({ filters }: { filters: PropertyFilters }) {
 
   return (
     <main id="main">
-      <div className="discovery">
+      <section className="discovery" aria-labelledby="hero-title">
         <div className="shell discovery-content">
-          <section className="discovery-intro" aria-labelledby="hero-title">
+          <header className="discovery-intro">
             <p className="eyebrow intro-location">Adelaide real estate</p>
             <h1 id="hero-title">Find your place <span>in Adelaide.</span></h1>
             <p>Browse homes for sale and rent across Adelaide, from the city to the coast.</p>
-          </section>
+          </header>
 
           <form key={listingHref(type, suburb, minBeds)} id="search" className="search-form" action={publicPath("/#listings")} method="get" aria-label="Find a property">
             <fieldset className="search-types">
@@ -69,10 +69,8 @@ export function PropertyDiscovery({ filters }: { filters: PropertyFilters }) {
             </div>
           </form>
         </div>
-        <div className="shell">
-          <HeroBanner slides={properties} />
-        </div>
-      </div>
+        <HeroBanner />
+      </section>
 
       <AboutNexa />
       <PropertyGuides />
