@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AboutNexa } from "@/components/about-nexa";
 import { HeroBanner } from "@/components/hero-banner";
+import { NexaApproach } from "@/components/nexa-approach";
 import { PropertyCard } from "@/components/property-card";
 import { bedroomOptions, filterProperties, properties, type ListingType, type PropertyFilters } from "@/lib/properties";
 import { publicPath } from "@/lib/site-paths";
@@ -97,6 +98,8 @@ export function PropertyDiscovery({ filters }: { filters: PropertyFilters }) {
           </div>
         )}
       </section>
+
+      <NexaApproach />
     </main>
   );
 }
