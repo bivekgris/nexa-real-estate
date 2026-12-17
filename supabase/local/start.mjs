@@ -71,7 +71,9 @@ const makeClient = () => app.getClient({ auth: { persistSession: false, autoRefr
 // Lite applies broad development grants when it first detects RLS. Restore NEXA's grants before listening.
 const warmup = await makeClient().from("listings").select("id").limit(1);
 if (warmup.error) throw new Error(`Could not initialise local listing permissions: ${warmup.error.message}`);
-await connection.driver.exec(await readFile(join(migrations, "202612170002_staff_grants.sql"), "utf8"));
+for (const file of ["202612170002_staff_grants.sql", "202612180002_staff_transaction_grants.sql"]) {
+  await connection.driver.exec(await readFile(join(migrations, file), "utf8"));
+}
 await connection.driver.exec("alter default privileges in schema public revoke all on tables from anon, authenticated;");
 
 async function createLocalAccount({ email, password }, role) {
@@ -109,7 +111,7 @@ if (existingEnv !== localEnv) console.log("The existing .env.local was preserved
 
 const routes = new Set([
   "/auth/v1/token", "/auth/v1/logout", "/auth/v1/user",
-  "/rest/v1/listings", "/rest/v1/appraisals", "/rest/v1/rpc/nexa_staff_role",
+  "/rest/v1/listings", "/rest/v1/appraisals", "/rest/v1/transactions", "/rest/v1/rpc/nexa_staff_role",
 ]);
 const allowedOrigins = new Set([webUrl, "http://localhost:3000"]);
 
@@ -120,8 +122,21 @@ const server = serve({
     const { host, pathname } = new URL(request.url);
     const origin = request.headers.get("origin");
     if (host !== apiAddress || (origin && !allowedOrigins.has(origin))) return new Response(null, { status: 403 });
+    if (!routes.has(pathname) && pathname !== "/functions/v1/create-editor") return new Response(null, { status: 404 });
+
+    const cors = new Headers();
+    if (origin) {
+      cors.set("Access-Control-Allow-Origin", origin);
+      cors.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS, POST, PUT, PATCH, DELETE");
+      cors.set("Access-Control-Allow-Headers", "authorization, apikey, content-type, x-client-info, x-supabase-api-version, prefer, accept-profile, content-profile, range, range-unit");
+      cors.set("Access-Control-Expose-Headers", "content-range, range, preference-applied");
+      cors.set("Vary", "Origin");
+    }
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+
+    let response;
     if (pathname === "/functions/v1/create-editor") {
-      return handleCreateEditor(request, {
+      response = await handleCreateEditor(request, {
         requirePassword: true,
         async getRole(token) {
           const { data, error } = await makeClient().auth.getUser(token);
@@ -129,9 +144,13 @@ const server = serve({
         },
         createEditor: (account) => createLocalAccount(account, "editor"),
       });
+    } else {
+      response = await app.fetch(request, { peerAddress: env.incoming.socket.remoteAddress ?? null });
     }
-    if (!routes.has(pathname)) return new Response(null, { status: 404 });
-    return app.fetch(request, { peerAddress: env.incoming.socket.remoteAddress ?? null });
+    if (!origin) return response;
+    const headers = new Headers(response.headers);
+    for (const [name, value] of cors) headers.set(name, value);
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   },
 }, () => {
   console.log(`Temporary NEXA backend listening at ${apiUrl}.`);

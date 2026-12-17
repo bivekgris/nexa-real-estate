@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { CrmEmpty, CrmPager, CrmSearch, CrmTable, crmDate, crmPageSize, crmSearch, crmToday } from "@/components/crm-table";
 import type { ListingInput, ListingRecord, NexaBackend } from "@/lib/supabase";
-
-const pageSize = 20;
 
 function ListingForm({ listing, busy, onSave, onCancel }: {
   listing: ListingRecord | null;
@@ -41,7 +40,7 @@ function ListingForm({ listing, busy, onSave, onCancel }: {
         <label>Listing type<select name="type" defaultValue={listing?.type ?? "buy"}><option value="buy">For sale</option><option value="rent">For rent</option></select></label>
         <label>Property type<select name="category" defaultValue={listing?.category ?? "House"}><option>House</option><option>Apartment</option></select></label>
         <label>Display price<input name="price" maxLength={60} required defaultValue={listing?.price} placeholder="e.g. $650 per week" /></label>
-        <label>Listing date<input name="listed_on" type="date" required defaultValue={listing?.listed_on ?? new Date().toISOString().slice(0, 10)} /></label>
+        <label>Listing date<input name="listed_on" type="date" required defaultValue={listing?.listed_on ?? crmToday()} /></label>
       </div>
       <div className="staff-fields staff-counts">
         <label>Bedrooms<input name="bedrooms" type="number" min={0} max={30} required defaultValue={listing?.bedrooms ?? 0} /></label>
@@ -59,24 +58,28 @@ function ListingForm({ listing, busy, onSave, onCancel }: {
   );
 }
 
-export function StaffListings({ client }: { client: NexaBackend }) {
+export function StaffListings({ client, startWithForm = false }: { client: NexaBackend; startWithForm?: boolean }) {
   const [page, setPage] = useState(0);
   const [version, setVersion] = useState(0);
   const [result, setResult] = useState<{ page: number; version: number; rows: ListingRecord[]; failed: boolean }>();
-  const [editing, setEditing] = useState<ListingRecord | null | undefined>();
+  const [editing, setEditing] = useState<ListingRecord | null | undefined>(startWithForm ? null : undefined);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
-    const start = page * pageSize;
-    void client.from("listings").select("*").order("listed_on", { ascending: false }).order("id")
-      .range(start, start + pageSize).abortSignal(controller.signal).then(({ data, error }) => {
+    const start = page * crmPageSize;
+    const query = client.from("listings").select("*").order("listed_on", { ascending: false }).order("id");
+    if (filter) query.eq("published", filter === "published");
+    if (search.trim()) query.ilike("address", crmSearch(search));
+    void query.range(start, start + crmPageSize).abortSignal(controller.signal).then(({ data, error }) => {
         if (!controller.signal.aborted) setResult({ page, version, rows: data ?? [], failed: Boolean(error) });
       });
     return () => controller.abort();
-  }, [client, page, version]);
+  }, [client, page, version, search, filter]);
 
   const active = result?.page === page && result.version === version ? result : undefined;
 
@@ -115,7 +118,11 @@ export function StaffListings({ client }: { client: NexaBackend }) {
     setEditing(undefined);
     setMessage(editing ? "Listing updated." : "Listing added.");
     setVersion((previous) => previous + 1);
-    if (!editing) setPage(0);
+    if (!editing) {
+      setPage(0);
+      setSearch("");
+      setFilter("");
+    }
   }
 
   async function remove(listing: ListingRecord) {
@@ -136,43 +143,53 @@ export function StaffListings({ client }: { client: NexaBackend }) {
   }
 
   return (
-    <section className="staff-panel" aria-labelledby="staff-listings-title">
-      <header className="staff-heading">
-        <h2 id="staff-listings-title">Listings</h2>
-        {editing === undefined && <button className="nexa-button" type="button" disabled={busy} onClick={() => edit(null)}>Add listing</button>}
-      </header>
+    <section className="staff-panel">
       {message && <p role="status" className="form-preview-status">{message}</p>}
       {errorMessage && <p role="alert" className="form-error">{errorMessage}</p>}
       {editing !== undefined && <ListingForm listing={editing} busy={busy} onSave={save} onCancel={() => {
         setEditing(undefined);
         setErrorMessage("");
       }} />}
-      {!active && <p role="status">Loading listings…</p>}
-      {active?.failed && <p role="alert">Listings could not be loaded.</p>}
-      {active && !active.failed && !active.rows.length && <p>There are no listings on this page.</p>}
-      {active && active.rows.length > 0 && (
-        <ul className="staff-records">
-          {active.rows.slice(0, pageSize).map((listing) => (
-            <li key={listing.id} className="staff-card staff-record">
-              <div>
-                <h3>{listing.address}</h3>
-                <p>{listing.suburb} · {listing.type === "buy" ? "For sale" : "For rent"} · {listing.published ? "Published" : "Draft"}</p>
-              </div>
-              <div className="staff-actions">
-                <button className="staff-secondary" type="button" disabled={busy || editing !== undefined} aria-label={`Edit ${listing.address}`} onClick={() => edit(listing)}>Edit</button>
-                <button className="staff-text-action" type="button" disabled={busy || editing !== undefined} aria-label={`Delete ${listing.address}`} onClick={() => void remove(listing)}>Delete</button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {(page > 0 || (active?.rows.length ?? 0) > pageSize) && (
-        <div className="staff-actions">
-          <button type="button" className="staff-secondary" disabled={busy || page === 0 || editing !== undefined} onClick={() => setPage(page - 1)}>Previous</button>
-          <span>Page {page + 1}</span>
-          <button type="button" className="staff-secondary" disabled={busy || (active?.rows.length ?? 0) <= pageSize || editing !== undefined} onClick={() => setPage(page + 1)}>Next</button>
+      <CrmTable title="Property listings" controls={<>
+        <CrmSearch label="Search by street address" value={search} onSearch={(value) => {
+          setSearch(value); setPage(0); setVersion((previous) => previous + 1);
+        }} />
+        <label className="crm-filter">
+          <span className="sr-only">Listing status filter</span>
+          <select value={filter} onChange={(event) => {
+            setFilter(event.target.value); setPage(0); setVersion((previous) => previous + 1);
+          }}>
+            <option value="">All statuses</option><option value="published">Published</option><option value="draft">Draft</option>
+          </select>
+        </label>
+        <button className="nexa-button crm-primary crm-table-action" type="button" disabled={busy || editing !== undefined} onClick={() => edit(null)}><span aria-hidden="true">+</span> Add listing</button>
+      </>}>
+        <div className="crm-table-scroll">
+          <table className="crm-table">
+            <thead><tr><th scope="col">Property</th><th scope="col">Type</th><th scope="col">Price</th><th scope="col">Listed</th><th scope="col">Status</th><th scope="col" className="crm-align-end">Actions</th></tr></thead>
+            <tbody>{active?.rows.slice(0, crmPageSize).map((listing) => (
+              <tr key={listing.id}>
+                <td><strong>{listing.address}</strong><small>{listing.suburb}</small></td>
+                <td>{listing.type === "buy" ? "For sale" : "For rent"}</td>
+                <td>{listing.price}</td><td className="crm-nowrap">{crmDate(listing.listed_on)}</td>
+                <td><span className={`crm-chip crm-chip-${listing.published ? "green" : "neutral"}`}>{listing.published ? "Published" : "Draft"}</span></td>
+                <td className="crm-align-end">
+                  <div className="crm-row-actions">
+                    <button className="staff-secondary crm-row-button" type="button" disabled={busy || editing !== undefined} aria-label={`Edit ${listing.address}`} onClick={() => edit(listing)}>Edit</button>
+                    <button className="staff-text-action crm-row-button" type="button" disabled={busy || editing !== undefined} aria-label={`Delete ${listing.address}`} onClick={() => void remove(listing)}>Delete</button>
+                  </div>
+                </td>
+              </tr>
+            ))}</tbody>
+          </table>
         </div>
-      )}
+        {!active && <CrmEmpty mark="⌂" title="Loading listings…" />}
+        {active?.failed && <CrmEmpty mark="⌂" title="Listings could not be loaded"><button type="button" className="crm-link-button" onClick={() => setVersion((previous) => previous + 1)}>Try again</button></CrmEmpty>}
+        {active && !active.failed && !active.rows.length && (
+          <CrmEmpty mark="⌂" title={search || filter ? "No matching properties" : "No listings yet"}>{search || filter ? "Try a different address or status." : "Add a property to start preparing your listings."}</CrmEmpty>
+        )}
+        <CrmPager page={page} rows={active?.rows.length ?? 0} disabled={busy || editing !== undefined} onPage={setPage} />
+      </CrmTable>
     </section>
   );
 }

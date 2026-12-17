@@ -5,5 +5,5 @@ import "./staff.css";
 export const metadata: Metadata = { title: "Staff | NEXA", robots: { index: false, follow: false } };
 
 export default function StaffPage() {
-  return <main id="main" className="shell staff-page"><StaffPortal /></main>;
+  return <main id="main" className="staff-page"><StaffPortal /></main>;
 }

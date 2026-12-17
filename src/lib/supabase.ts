@@ -3,6 +3,20 @@ import type { ListingType, Property } from "./properties";
 
 export type StaffRole = "admin" | "editor";
 export type AppraisalStatus = "new" | "contacted" | "closed";
+export type TransactionStatus = "pending" | "completed" | "cancelled";
+
+export type TransactionInput = {
+  client_name: string;
+  property_address: string;
+  agent_name: string;
+  kind: "sale" | "lease";
+  amount: number;
+  transaction_date: string;
+  status: TransactionStatus;
+  notes: string;
+};
+
+export type TransactionRecord = TransactionInput & { id: string; updated_at: string };
 
 export type ListingInput = {
   address: string;
@@ -40,6 +54,7 @@ type Database = {
     Tables: {
       listings: { Row: ListingRecord; Insert: ListingInput; Update: Partial<ListingInput>; Relationships: [] };
       appraisals: { Row: AppraisalRecord; Insert: AppraisalInput; Update: { status: AppraisalStatus }; Relationships: [] };
+      transactions: { Row: TransactionRecord; Insert: TransactionInput; Update: Partial<TransactionInput>; Relationships: [] };
     };
     Views: Record<never, never>;
     Functions: { nexa_staff_role: { Args: never; Returns: StaffRole | null } };

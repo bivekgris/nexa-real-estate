@@ -27,6 +27,18 @@ const admin = makeClient();
 const editor = makeClient();
 const visitor = makeClient();
 
+const browserOrigin = "http://127.0.0.1:3000";
+const preflight = await fetch("http://127.0.0.1:54321/auth/v1/token?grant_type=password", {
+  method: "OPTIONS",
+  headers: {
+    Origin: browserOrigin,
+    "Access-Control-Request-Method": "POST",
+    "Access-Control-Request-Headers": "apikey,content-type,x-supabase-api-version",
+  },
+});
+assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), browserOrigin);
+assert.match(preflight.headers.get("Access-Control-Allow-Headers") ?? "", /x-supabase-api-version/);
+
 function successful(response, label) {
   assert.equal(response.error, null, `${label}: ${response.error?.message}`);
   return response.data;
@@ -44,6 +56,7 @@ assert.equal((await visitor.functions.invoke("create-editor", { body: { email: e
 const marker = randomBytes(6).toString("hex");
 const address = `NEXA test ${marker}`;
 let id;
+let transactionId;
 try {
   const listing = successful(await editor.from("listings").insert({
     address, suburb: "Norwood", type: "buy", category: "House", price: "Preview price",
@@ -73,9 +86,25 @@ try {
   assert.equal(successful(await admin.from("appraisals").update({ status: "contacted" })
     .eq("id", request.id).select("status").single(), "Admin updates appraisal").status, "contacted");
   successful(await admin.from("appraisals").delete().eq("id", request.id).select("id").single(), "Admin deletes appraisal");
+
+  const transactionInput = {
+    client_name: "NEXA verification", property_address: address, kind: "sale", amount: 650000.25,
+    transaction_date: "2026-12-18", status: "pending",
+  };
+  const transaction = successful(await admin.from("transactions").insert(transactionInput)
+    .select("id,updated_at").single(), "Admin records a transaction");
+  transactionId = transaction.id;
+  assert.ok((await visitor.from("transactions").select("id")).error, "Visitors cannot read transactions");
+  assert.equal(successful(await editor.from("transactions").select("id").eq("id", transactionId), "Editor transaction check").length,
+    0, "Editors cannot view transactions");
+  assert.ok((await editor.from("transactions").insert(transactionInput)).error, "Editors cannot create transactions");
+  assert.equal(successful(await admin.from("transactions").update({ status: "completed" })
+    .eq("id", transactionId).eq("updated_at", transaction.updated_at)
+    .select("status").single(), "Admin completes transaction").status, "completed");
 } finally {
   if (id) await admin.from("listings").delete().eq("id", id);
+  if (transactionId) await admin.from("transactions").delete().eq("id", transactionId);
   await admin.from("appraisals").delete().eq("property_location", address);
 }
 
-console.log("Verified admin and editor sign-in, editor creation restrictions, listing CRUD, public visibility, and appraisal permissions.");
+console.log("Verified staff sign-in, editor creation restrictions, listing CRUD, appraisal permissions, and admin-only transactions.");

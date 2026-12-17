@@ -59,11 +59,13 @@ The public site uses sample listings and an appraisal preview until you connect 
 
 The frontend can stay on GitHub Pages. Supabase handles sign-in, stores listings and appraisal requests, and checks permissions for each request.
 
-| Role | Listings | Appraisals | Staff accounts |
-| --- | --- | --- | --- |
-| Visitor | View published listings | Submit a request | |
-| Editor | Add, edit, publish, and delete listings | View requests | |
-| Admin | Add, edit, publish, and delete listings | View requests, update status, and delete | Create editors |
+| Role | Listings | Appraisals | Staff accounts | Transactions |
+| --- | --- | --- | --- | --- |
+| Visitor | View published listings | Submit a request | | |
+| Editor | Add, edit, publish, and delete listings | View requests | | |
+| Admin | Add, edit, publish, and delete listings | View requests, update status, and delete | Create editors | Track sales and leases |
+
+The CRM overview uses live counts from Supabase. Search and filter the listings, appraisal inbox, and transaction register in their own workspaces. In **Transactions**, an admin can record a sale or lease, update its status, and review the client, property, agent and amount.
 
 ### Temporary local backend
 

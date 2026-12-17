@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { StaffAppraisals } from "@/components/staff-appraisals";
-import { StaffListings } from "@/components/staff-listings";
+import { StaffCrm } from "@/components/staff-crm";
 import { backendConfigured, getSupabase, localBackend, type NexaBackend, type StaffRole } from "@/lib/supabase";
 import { publicPath } from "@/lib/site-paths";
 
@@ -122,22 +121,6 @@ function StaffAccounts({ client }: { client: NexaBackend }) {
   );
 }
 
-function StaffDashboard({ client, role }: { client: NexaBackend; role: StaffRole }) {
-  const [panel, setPanel] = useState<"listings" | "appraisals" | "accounts">("listings");
-  return (
-    <>
-      <nav className="staff-nav" aria-label="Staff tools">
-        <button type="button" aria-pressed={panel === "listings"} onClick={() => setPanel("listings")}>Listings</button>
-        <button type="button" aria-pressed={panel === "appraisals"} onClick={() => setPanel("appraisals")}>Appraisals</button>
-        {role === "admin" && <button type="button" aria-pressed={panel === "accounts"} onClick={() => setPanel("accounts")}>Staff accounts</button>}
-      </nav>
-      {panel === "listings" && <StaffListings client={client} />}
-      {panel === "appraisals" && <StaffAppraisals client={client} canManage={role === "admin"} />}
-      {panel === "accounts" && role === "admin" && <StaffAccounts client={client} />}
-    </>
-  );
-}
-
 export function StaffPortal() {
   const client = getSupabase();
   const [auth, setAuth] = useState<AuthState>();
@@ -173,6 +156,19 @@ export function StaffPortal() {
   if (!auth || recovery) return <StaffCredentials key={recovery ? "recovery" : "signin"} client={client} recovery={recovery} onPasswordSet={() => setRecovery(false)} />;
 
   const access = roleCheck?.userId === auth.userId ? roleCheck : undefined;
+  async function signOut() {
+    if (!client) return;
+    const { error } = await client.auth.signOut({ scope: "local" });
+    setSignOutError(Boolean(error));
+  }
+  if (access?.role) {
+    return (
+      <>
+        {signOutError && <p role="alert" className="form-error">Sign-out failed. Please try again.</p>}
+        <StaffCrm key={auth.userId} client={client} role={access.role} email={auth.email} signOut={signOut} accounts={<StaffAccounts client={client} />} />
+      </>
+    );
+  }
   return (
     <>
       <header className="staff-heading">
@@ -180,15 +176,11 @@ export function StaffPortal() {
           <h1 className="information-heading">Staff dashboard</h1>
           <p>{auth.email}{access?.role && ` · ${access.role === "admin" ? "Admin" : "Editor"}`}</p>
         </div>
-        <button type="button" className="staff-secondary" onClick={async () => {
-          const { error } = await client.auth.signOut({ scope: "local" });
-          setSignOutError(Boolean(error));
-        }}>Sign out</button>
+        <button type="button" className="staff-secondary" onClick={() => void signOut()}>Sign out</button>
       </header>
       {signOutError && <p role="alert" className="form-error">Sign-out failed. Please try again.</p>}
       {!access && <p role="status">Checking staff access…</p>}
       {access && !access.role && <p role="alert">{access.failed ? "Staff access could not be verified." : "This account does not have staff access."}</p>}
-      {access?.role && <StaffDashboard key={auth.userId} client={client} role={access.role} />}
     </>
   );
 }
