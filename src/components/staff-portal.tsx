@@ -165,7 +165,7 @@ export function StaffPortal() {
     return (
       <>
         {signOutError && <p role="alert" className="form-error">Sign-out failed. Please try again.</p>}
-        <StaffCrm key={auth.userId} client={client} role={access.role} email={auth.email} signOut={signOut} accounts={<StaffAccounts client={client} />} />
+        <StaffCrm key={auth.userId} client={client} role={access.role} userId={auth.userId} email={auth.email} signOut={signOut} accounts={<StaffAccounts client={client} />} />
       </>
     );
   }

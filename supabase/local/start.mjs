@@ -117,6 +117,7 @@ const routes = new Set([
   "/auth/v1/token", "/auth/v1/logout", "/auth/v1/user",
   "/rest/v1/listings", "/rest/v1/appraisals", "/rest/v1/transactions", "/rest/v1/rpc/nexa_staff_role",
   "/rest/v1/home_banner", "/rest/v1/site_pages", "/rest/v1/site_menu_items",
+  "/rest/v1/agent_profiles", "/rest/v1/rpc/nexa_listing_agent",
 ]);
 const allowedOrigins = new Set([webUrl, "http://localhost:3000"]);
 
@@ -127,7 +128,7 @@ const server = serve({
     const { host, pathname } = new URL(request.url);
     const origin = request.headers.get("origin");
     if (host !== apiAddress || (origin && !allowedOrigins.has(origin))) return new Response(null, { status: 403 });
-    const siteMedia = /^\/storage\/v1\/object\/(public\/)?nexa-media\/(banner|listings)\/[a-f0-9-]+\.(jpg|png|webp|mp4)$/.test(pathname);
+    const siteMedia = /^\/storage\/v1\/object\/(public\/)?nexa-media\/(banner|listings|agents|floor-plans)\/[a-f0-9-]+\.(jpg|png|webp|mp4|pdf)$/.test(pathname);
     if (!routes.has(pathname) && !siteMedia && pathname !== "/functions/v1/create-editor") return new Response(null, { status: 404 });
 
     const cors = new Headers();

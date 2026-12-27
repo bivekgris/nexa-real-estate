@@ -317,6 +317,8 @@ body:has(.crm-shell) > .site-footer { display: none; }
 .crm-media-field input::file-selector-button { margin-right: 0.6rem; font-weight: 700; cursor: pointer; }
 .crm-field-hint { color: var(--muted); font-size: 0.83rem; overflow-wrap: anywhere; }
 .cms-menu-address { max-width: 22rem; overflow-wrap: anywhere; }
+.listing-attachment { display: grid; gap: 0.3rem; }
+.listing-attachment > button { justify-self: end; }
 .crm-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.35rem; }
 .crm-details dt { color: var(--crm-muted); font-size: 0.76rem; }
 .crm-details dd { margin-top: 0.14rem; font-weight: 730; overflow-wrap: anywhere; }

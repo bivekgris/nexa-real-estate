@@ -48,7 +48,7 @@ successful(await admin.auth.signInWithPassword({ email: adminEmail, password: ad
 assert.equal(successful(await admin.rpc("nexa_staff_role"), "Admin role"), "admin");
 const accounts = await admin.functions.invoke("create-editor", { body: { email: editorEmail, password: editorPassword } });
 assert.ok(!accounts.error || accounts.error.context?.status === 409, "Admin can create an editor");
-successful(await editor.auth.signInWithPassword({ email: editorEmail, password: editorPassword }), "Editor signs in");
+const editorSession = successful(await editor.auth.signInWithPassword({ email: editorEmail, password: editorPassword }), "Editor signs in");
 assert.equal(successful(await editor.rpc("nexa_staff_role"), "Editor role"), "editor");
 assert.equal((await editor.functions.invoke("create-editor", { body: { email: editorEmail, password: editorPassword } })).error?.context?.status, 403);
 assert.equal((await visitor.functions.invoke("create-editor", { body: { email: editorEmail, password: editorPassword } })).error?.context?.status, 401);
@@ -150,4 +150,52 @@ try {
   await admin.from("home_banner").update({ headline: banner.headline }).eq("id", 1).eq("headline", address);
 }
 
-console.log("Verified staff permissions, listing, appraisal and transaction workflows, and CMS page and menu CRUD, draft visibility, and live banner updates.");
+const agentInput = { name: `${address} agent`, email: "verification@nexa.example", phone: "+61 8 7000 0000" };
+let adminAgentId;
+let editorAgentId;
+let propertyId;
+try {
+  const managed = successful(await admin.from("agent_profiles").insert(agentInput).select("id").single(), "Admin creates an agent profile");
+  adminAgentId = managed.id;
+  assert.ok((await visitor.from("agent_profiles").select("id")).error, "Visitors cannot browse the agent directory");
+  assert.ok((await editor.from("agent_profiles").insert(agentInput)).error, "An editor cannot create a profile for someone else");
+  const personal = successful(await editor.from("agent_profiles").insert({ ...agentInput, owner_id: editorSession.user.id })
+    .select("id,updated_at").single(), "Editor creates their own agent profile");
+  editorAgentId = personal.id;
+  successful(await admin.from("agent_profiles").update({ published: true }).eq("id", adminAgentId).select("id").single(), "Admin publishes a managed profile");
+  const otherEdit = await editor.from("agent_profiles").update({ name: "Unauthorised edit" }).eq("id", adminAgentId).select("id").maybeSingle();
+  assert.equal(otherEdit.data, null, "An editor cannot edit another agent's profile");
+
+  const listing = successful(await editor.from("listings").insert({
+    address, suburb: "Norwood", type: "buy", category: "House", price: "Contact agent", description: "Temporary verification record",
+    bedrooms: 3, bathrooms: 2, car_spaces: 1, agent_id: editorAgentId, headline: "Verification headline", land_area_sqm: 324,
+    calculator_price: 865000, gallery_urls: ["https://example.com/photo.webp"], floor_plan_urls: ["https://example.com/plan.pdf"],
+  }).select("id").single(), "Editor assigns an agent and adds listing information");
+  propertyId = listing.id;
+  async function publicAgent() {
+    return successful(await visitor.rpc("nexa_listing_agent", { listing_id: propertyId }), "Public listing contact lookup");
+  }
+  successful(await editor.from("agent_profiles").update({ published: true }).eq("id", editorAgentId)
+    .eq("updated_at", personal.updated_at).select("id").single(), "Editor publishes their own profile");
+  assert.deepEqual(await publicAgent(), [], "Draft listings do not expose agent contacts");
+  successful(await editor.from("listings").update({ published: true }).eq("id", propertyId).select("id").single(), "Editor publishes the listing");
+  const contact = await publicAgent();
+  assert.equal(contact[0].email, agentInput.email);
+  assert.equal(contact[0].owner_id, undefined, "Public contact omits account metadata");
+  const visible = successful(await visitor.from("listings").select("headline,gallery_urls,floor_plan_urls,calculator_price,land_area_sqm")
+    .eq("id", propertyId).single(), "Read published listing details");
+  assert.equal(visible.calculator_price, 865000);
+  assert.equal(visible.floor_plan_urls[0], "https://example.com/plan.pdf");
+  assert.ok((await editor.from("listings").update({ floor_plan_urls: ["javascript:alert(1)"] }).eq("id", propertyId)).error);
+  successful(await editor.from("agent_profiles").update({ published: false }).eq("id", editorAgentId).select("id").single(), "Editor hides their own profile");
+  assert.deepEqual(await publicAgent(), [], "Unpublished profiles stay private");
+  successful(await admin.from("agent_profiles").delete().eq("id", editorAgentId).select("id").single(), "Admin removes an assigned agent profile");
+  editorAgentId = undefined;
+  assert.equal(successful(await visitor.from("listings").select("agent_id").eq("id", propertyId).single(), "Read listing after removing agent").agent_id, null);
+} finally {
+  if (propertyId) await admin.from("listings").delete().eq("id", propertyId);
+  if (editorAgentId) await admin.from("agent_profiles").delete().eq("id", editorAgentId);
+  if (adminAgentId) await admin.from("agent_profiles").delete().eq("id", adminAgentId);
+}
+
+console.log("Verified CRM permissions, website content, agent profile ownership, listing assignments, media fields, and public contact visibility.");

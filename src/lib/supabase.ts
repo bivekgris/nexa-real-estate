@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { ListingType, Property } from "./properties";
+import type { ListingType, Property, PublicAgent } from "./properties";
 import { mediaUrl, type BannerInput, type BannerRecord, type MenuInput, type MenuRecord, type PageInput, type PageRecord } from "./site-content";
 
 export type StaffRole = "admin" | "editor";
@@ -36,6 +36,20 @@ export type ListingInput = {
 
 export type ListingRecord = ListingInput & { id: string; updated_at: string };
 
+export type ListingExtras = {
+  agent_id: string | null;
+  headline: string;
+  land_area_sqm: number | null;
+  calculator_price: number | null;
+  gallery_urls: string[];
+  floor_plan_urls: string[];
+};
+
+export type FullListingRecord = ListingRecord & ListingExtras;
+export type AgentInput = PublicAgent & { owner_id: string | null; published: boolean };
+export type AgentRecord = AgentInput & { id: string; updated_at: string };
+export const listingSummary = "id,address,suburb,type,category,price,description,bedrooms,bathrooms,car_spaces,image_url,listed_on";
+
 export type AppraisalInput = {
   kind: "sale" | "rental";
   property_location: string;
@@ -53,7 +67,8 @@ export type AppraisalRecord = AppraisalInput & {
 type Database = {
   public: {
     Tables: {
-      listings: { Row: ListingRecord; Insert: ListingInput; Update: Partial<ListingInput>; Relationships: [] };
+      listings: { Row: FullListingRecord; Insert: ListingInput & Partial<ListingExtras>; Update: Partial<ListingInput & ListingExtras>; Relationships: [] };
+      agent_profiles: { Row: AgentRecord; Insert: AgentInput; Update: Partial<AgentInput>; Relationships: [] };
       appraisals: { Row: AppraisalRecord; Insert: AppraisalInput; Update: { status: AppraisalStatus }; Relationships: [] };
       transactions: { Row: TransactionRecord; Insert: TransactionInput; Update: Partial<TransactionInput>; Relationships: [] };
       home_banner: { Row: BannerRecord; Insert: BannerInput; Update: BannerInput; Relationships: [] };
@@ -64,7 +79,10 @@ type Database = {
       };
     };
     Views: Record<never, never>;
-    Functions: { nexa_staff_role: { Args: never; Returns: StaffRole | null } };
+    Functions: {
+      nexa_staff_role: { Args: never; Returns: StaffRole | null };
+      nexa_listing_agent: { Args: { listing_id: string }; Returns: PublicAgent[] };
+    };
   };
 };
 
@@ -83,7 +101,7 @@ export function getSupabase() {
 
 export type NexaBackend = NonNullable<ReturnType<typeof getSupabase>>;
 
-export function toProperty(row: ListingRecord): Property {
+export function toProperty(row: Omit<ListingRecord, "updated_at" | "published">): Property {
   return {
     id: row.id,
     address: row.address,
@@ -98,5 +116,19 @@ export function toProperty(row: ListingRecord): Property {
     image: mediaUrl(row.image_url),
     imageDescription: row.image_url ? `Property at ${row.address}` : "",
     listedOn: row.listed_on,
+  };
+}
+
+export function toPropertyDetail(row: FullListingRecord, agent: PublicAgent | null): Property {
+  return {
+    ...toProperty(row),
+    details: {
+      headline: row.headline,
+      landArea: row.land_area_sqm,
+      calculatorPrice: row.calculator_price,
+      photos: (row.gallery_urls ?? []).map(mediaUrl).filter(Boolean),
+      floorPlans: (row.floor_plan_urls ?? []).map(mediaUrl).filter(Boolean),
+      agent: agent && { ...agent, photo_url: mediaUrl(agent.photo_url) },
+    },
   };
 }

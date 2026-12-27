@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PropertyDetail } from "@/components/property-detail";
 import type { Property } from "@/lib/properties";
-import { backendConfigured, getSupabase, toProperty } from "@/lib/supabase";
+import { backendConfigured, getSupabase, toPropertyDetail } from "@/lib/supabase";
 
 export function ListingMessage({ children }: { children: string }) {
   return (
@@ -27,11 +27,13 @@ function PublishedListing({ id }: { id: string }) {
     if (!supabase) return;
     const controller = new AbortController();
 
-    void supabase.from("listings").select("*").eq("id", id).eq("published", true)
-      .abortSignal(controller.signal).maybeSingle().then(({ data, error }) => {
+    void Promise.all([
+      supabase.from("listings").select("*").eq("id", id).eq("published", true).abortSignal(controller.signal).maybeSingle(),
+      supabase.rpc("nexa_listing_agent", { listing_id: id }).abortSignal(controller.signal),
+    ]).then(([listing, agent]) => {
         if (controller.signal.aborted) return;
-        if (error) setHasError(true);
-        else setProperty(data ? toProperty(data) : null);
+        if (listing.error) setHasError(true);
+        else setProperty(listing.data ? toPropertyDetail(listing.data, agent.data?.[0] ?? null) : null);
       });
 
     return () => controller.abort();

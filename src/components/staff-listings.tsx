@@ -1,21 +1,79 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CrmEmpty, CrmPager, CrmSearch, CrmTable, crmDate, crmPageSize, crmSearch, crmToday } from "@/components/crm-table";
-import { mediaUpload, StaffMediaField } from "@/components/staff-media-field";
-import type { ListingInput, ListingRecord, NexaBackend } from "@/lib/supabase";
+import { formText, mediaUpload, StaffMediaField } from "@/components/staff-media-field";
+import { maximumHomePrice } from "@/lib/home-loan";
+import type { AgentRecord, FullListingRecord, ListingExtras, ListingInput, NexaBackend } from "@/lib/supabase";
 
-function ListingForm({ listing, busy, onSave, onCancel }: {
-  listing: ListingRecord | null;
+type ListingFormInput = ListingInput & ListingExtras;
+
+function AgentPicker({ client, assigned }: { client: NexaBackend; assigned?: string | null }) {
+  const [agents, setAgents] = useState<Pick<AgentRecord, "id" | "name" | "published">[]>();
+  const [failed, setFailed] = useState(false);
+  const [selected, setSelected] = useState(assigned ?? "");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void client.from("agent_profiles").select("id,name,published").order("name").order("id").abortSignal(controller.signal)
+      .then(({ data, error }) => {
+        if (!controller.signal.aborted) { setAgents(data ?? []); setFailed(Boolean(error)); }
+      });
+    return () => controller.abort();
+  }, [client]);
+
+  return (
+    <label>Assigned agent
+      <select name="agent_id" value={selected} onChange={(event) => setSelected(event.target.value)} aria-describedby="agent-picker-help">
+        <option value="">General NEXA enquiry</option>
+        {assigned && !agents?.some((agent) => agent.id === assigned) && <option value={assigned}>Current agent</option>}
+        {agents?.map((agent) => <option key={agent.id} value={agent.id}>{agent.name}{agent.published ? "" : " (draft)"}</option>)}
+      </select>
+      <span className="crm-field-hint" id="agent-picker-help">{failed ? "The agent directory could not be loaded." : !agents ? "Loading agents…" : "A published agent profile appears on the public listing."}</span>
+    </label>
+  );
+}
+
+function ListingAttachments({ field, title, initial, kind, max }: {
+  field: "gallery" | "floor_plan"; title: string; initial: string[]; kind: "image" | "floor plan"; max: number;
+}) {
+  const [attachments, setAttachments] = useState(() => initial.map((value, id) => ({ id, value })));
+  const nextId = useRef(initial.length);
+
+  function add() {
+    const id = nextId.current++;
+    setAttachments((items) => [...items, { id, value: "" }]);
+  }
+
+  return (
+    <div className="cms-form-fields">
+      {attachments.map(({ id, value }, index) => (
+        <div className="listing-attachment" key={id}>
+          <input type="hidden" name={`${field}_fields`} value={`${field}_${id}`} />
+          <StaffMediaField name={`${field}_${id}`} label={`${kind === "image" ? "Gallery photo" : "Floor plan"} ${index + 1}`} kind={kind} value={value} />
+          <button className="staff-text-action" type="button" aria-label={`Remove ${kind === "image" ? "gallery photo" : "floor plan"} ${index + 1}`} onClick={() => setAttachments((items) => items.filter((item) => item.id !== id))}>Remove</button>
+        </div>
+      ))}
+      {attachments.length < max && <div><button type="button" className="staff-secondary" onClick={add}>+ {title}</button></div>}
+    </div>
+  );
+}
+
+function ListingForm({ client, listing, busy, onSave, onCancel }: {
+  client: NexaBackend;
+  listing: FullListingRecord | null;
   busy: boolean;
-  onSave: (data: ListingInput, form: HTMLFormElement, fields: FormData) => Promise<void>;
+  onSave: (data: ListingFormInput, form: HTMLFormElement, fields: FormData) => Promise<void>;
   onCancel: () => void;
 }) {
+  const [type, setType] = useState(listing?.type ?? "buy");
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const fields = new FormData(form);
-    const text = (name: string) => String(fields.get(name) ?? "").trim();
+    const text = (name: string) => formText(fields, name);
 
     void onSave({
       address: text("address"),
@@ -30,16 +88,23 @@ function ListingForm({ listing, busy, onSave, onCancel }: {
       image_url: text("image_url"),
       published: fields.has("published"),
       listed_on: text("listed_on"),
+      headline: text("headline"),
+      agent_id: text("agent_id") || null,
+      land_area_sqm: Number(text("land_area_sqm")) || null,
+      calculator_price: type === "buy" ? Number(text("calculator_price")) || null : null,
+      gallery_urls: [],
+      floor_plan_urls: [],
     }, form, fields);
   }
 
   return (
     <form className="nexa-form staff-card" onSubmit={submit}>
       <h3>{listing ? "Edit listing" : "Add listing"}</h3>
+      <fieldset className="cms-form-fields" disabled={busy}>
       <div className="staff-fields">
         <label>Street address<input name="address" maxLength={200} required defaultValue={listing?.address} /></label>
         <label>Suburb<input name="suburb" maxLength={80} required defaultValue={listing?.suburb} /></label>
-        <label>Listing type<select name="type" defaultValue={listing?.type ?? "buy"}><option value="buy">For sale</option><option value="rent">For rent</option></select></label>
+        <label>Listing type<select name="type" value={type} onChange={(event) => setType(event.target.value === "rent" ? "rent" : "buy")}><option value="buy">For sale</option><option value="rent">For rent</option></select></label>
         <label>Property type<select name="category" defaultValue={listing?.category ?? "House"}><option>House</option><option>Apartment</option></select></label>
         <label>Display price<input name="price" maxLength={60} required defaultValue={listing?.price} placeholder="e.g. $650 per week" /></label>
         <label>Listing date<input name="listed_on" type="date" required defaultValue={listing?.listed_on ?? crmToday()} /></label>
@@ -49,9 +114,20 @@ function ListingForm({ listing, busy, onSave, onCancel }: {
         <label>Bathrooms<input name="bathrooms" type="number" min={0} max={30} required defaultValue={listing?.bathrooms ?? 0} /></label>
         <label>Car spaces<input name="car_spaces" type="number" min={0} max={30} required defaultValue={listing?.car_spaces ?? 0} /></label>
       </div>
+      <div className="staff-fields">
+        <AgentPicker client={client} assigned={listing?.agent_id} />
+        <label>Land area (m²)<input name="land_area_sqm" type="number" min={1} max={100000000} step={1} defaultValue={listing?.land_area_sqm ?? undefined} /></label>
+        {type === "buy" && <label>Public calculator price ($)<input name="calculator_price" type="number" min={1} max={maximumHomePrice} step={1} defaultValue={listing?.calculator_price ?? undefined} aria-describedby="calculator-price-help" />
+          <span className="crm-field-hint" id="calculator-price-help">Optional. This amount pre-fills the visitor’s loan calculator.</span>
+        </label>}
+      </div>
+      <label>Listing headline<input name="headline" maxLength={120} defaultValue={listing?.headline} /></label>
       <label>Description<textarea name="description" rows={5} maxLength={5000} required defaultValue={listing?.description} /></label>
-      <StaffMediaField name="image_url" label="Listing photo" kind="image" value={listing?.image_url} optional />
+      <StaffMediaField name="image_url" label="Cover photo" kind="image" value={listing?.image_url} optional />
+      <ListingAttachments field="gallery" title="Add gallery photo" kind="image" initial={listing?.gallery_urls ?? []} max={10} />
+      <ListingAttachments field="floor_plan" title="Add floor plan" kind="floor plan" initial={listing?.floor_plan_urls ?? []} max={4} />
       <label className="form-checkbox"><input name="published" type="checkbox" defaultChecked={listing?.published} /> Publish on the website</label>
+      </fieldset>
       <div className="staff-actions">
         <button type="submit" className="nexa-button" disabled={busy}>{busy ? "Saving…" : "Save listing"}</button>
         <button type="button" className="staff-secondary" disabled={busy} onClick={onCancel}>Cancel</button>
@@ -63,8 +139,8 @@ function ListingForm({ listing, busy, onSave, onCancel }: {
 export function StaffListings({ client, startWithForm = false }: { client: NexaBackend; startWithForm?: boolean }) {
   const [page, setPage] = useState(0);
   const [version, setVersion] = useState(0);
-  const [result, setResult] = useState<{ page: number; version: number; rows: ListingRecord[]; failed: boolean }>();
-  const [editing, setEditing] = useState<ListingRecord | null | undefined>(startWithForm ? null : undefined);
+  const [result, setResult] = useState<{ page: number; version: number; rows: FullListingRecord[]; failed: boolean }>();
+  const [editing, setEditing] = useState<FullListingRecord | null | undefined>(startWithForm ? null : undefined);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState(false);
@@ -85,18 +161,26 @@ export function StaffListings({ client, startWithForm = false }: { client: NexaB
 
   const active = result?.page === page && result.version === version ? result : undefined;
 
-  function edit(listing: ListingRecord | null) {
+  function edit(listing: FullListingRecord | null) {
     setErrorMessage("");
     setMessage("");
     setEditing(listing);
   }
 
-  async function save(input: ListingInput, form: HTMLFormElement, fields: FormData) {
+  async function save(input: ListingFormInput, form: HTMLFormElement, fields: FormData) {
     setBusy(true);
     setMessage("");
     setErrorMessage("");
     try {
-      input.image_url = await mediaUpload(form, fields, "image_url", "listings", "image")(client);
+      const cover = mediaUpload(form, fields, "image_url", "listings", "image");
+      const gallery = fields.getAll("gallery_fields").map((name) => mediaUpload(form, fields, String(name), "listings", "image"));
+      const floorPlans = fields.getAll("floor_plan_fields").map((name) => mediaUpload(form, fields, String(name), "floor-plans", "floor plan"));
+      input.image_url = await cover(client);
+      for (const upload of gallery) input.gallery_urls.push(await upload(client));
+      for (const upload of floorPlans) input.floor_plan_urls.push(await upload(client));
+      input.gallery_urls = [...new Set(input.gallery_urls.filter(Boolean))];
+      input.floor_plan_urls = [...new Set(input.floor_plan_urls.filter(Boolean))];
+      if (!input.image_url) input.image_url = input.gallery_urls[0] ?? "";
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "The listing photo could not be saved.");
       setBusy(false);
@@ -127,7 +211,7 @@ export function StaffListings({ client, startWithForm = false }: { client: NexaB
     }
   }
 
-  async function remove(listing: ListingRecord) {
+  async function remove(listing: FullListingRecord) {
     if (!window.confirm(`Delete the listing for ${listing.address}?`)) return;
     setBusy(true);
     setMessage("");
@@ -148,7 +232,7 @@ export function StaffListings({ client, startWithForm = false }: { client: NexaB
     <section className="staff-panel">
       {message && <p role="status" className="form-preview-status">{message}</p>}
       {errorMessage && <p role="alert" className="form-error">{errorMessage}</p>}
-      {editing !== undefined && <ListingForm listing={editing} busy={busy} onSave={save} onCancel={() => {
+      {editing !== undefined && <ListingForm client={client} listing={editing} busy={busy} onSave={save} onCancel={() => {
         setEditing(undefined);
         setErrorMessage("");
       }} />}
@@ -177,6 +261,7 @@ export function StaffListings({ client, startWithForm = false }: { client: NexaB
                 <td><span className={`crm-chip crm-chip-${listing.published ? "green" : "neutral"}`}>{listing.published ? "Published" : "Draft"}</span></td>
                 <td className="crm-align-end">
                   <div className="crm-row-actions">
+                    {listing.published && <Link className="staff-text-action crm-row-button" href={`/listing/?id=${listing.id}`} target="_blank" aria-label={`View ${listing.address}`}>View ↗</Link>}
                     <button className="staff-secondary crm-row-button" type="button" disabled={busy || editing !== undefined} aria-label={`Edit ${listing.address}`} onClick={() => edit(listing)}>Edit</button>
                     <button className="staff-text-action crm-row-button" type="button" disabled={busy || editing !== undefined} aria-label={`Delete ${listing.address}`} onClick={() => void remove(listing)}>Delete</button>
                   </div>

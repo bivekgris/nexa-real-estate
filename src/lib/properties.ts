@@ -1,5 +1,16 @@
 export type ListingType = "buy" | "rent";
 
+export type PublicAgent = { name: string; job_title: string; email: string; phone: string; bio: string; photo_url: string };
+
+export type PropertyDetails = {
+  headline: string;
+  landArea: number | null;
+  calculatorPrice: number | null;
+  photos: string[];
+  floorPlans: string[];
+  agent: PublicAgent | null;
+};
+
 export type PropertyQuery = Partial<Record<"type" | "suburb" | "beds", string | string[]>>;
 export type PropertyFilters = { type: ListingType | ""; suburb: string; minBeds: number };
 
@@ -27,6 +38,7 @@ export type Property = {
   carSpaces: number;
   image: string;
   imageDescription: string;
+  details?: PropertyDetails;
 };
 
 export const properties: Property[] = [

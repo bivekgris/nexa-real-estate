@@ -71,14 +71,16 @@ export function isMenuHref(value: string) {
 }
 
 export const mediaBucket = "nexa-media";
-export type MediaFolder = "banner" | "listings";
-export type MediaKind = "image" | "video";
-const mediaReference = /^nexa-media\/(banner|listings)\/[a-f0-9-]+\.(jpg|png|webp|mp4)$/;
+export type MediaFolder = "banner" | "listings" | "agents" | "floor-plans";
+export type MediaKind = "image" | "video" | "floor plan";
+const mediaReference = /^nexa-media\/(banner|listings|agents|floor-plans)\/[a-f0-9-]+\.(jpg|png|webp|mp4|pdf)$/;
 
 export function isMediaSource(value: string, folder: MediaFolder, kind: MediaKind) {
   if (httpsUrl(value)) return true;
   if (folder === "banner" && value === (kind === "video" ? defaultBanner.media_source : defaultBanner.poster_source)) return true;
-  return mediaReference.test(value) && value.startsWith(`${mediaBucket}/${folder}/`) && (value.endsWith(".mp4") === (kind === "video"));
+  if (!mediaReference.test(value) || !value.startsWith(`${mediaBucket}/${folder}/`)) return false;
+  if (kind === "video") return value.endsWith(".mp4");
+  return !value.endsWith(".mp4") && (kind === "floor plan" || !value.endsWith(".pdf"));
 }
 
 export function mediaUrl(value: string) {

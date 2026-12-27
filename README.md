@@ -69,12 +69,15 @@ The CRM overview uses live counts from Supabase. Search and filter the listings,
 
 ### Edit the public website
 
-- In **Listings**, add or edit a property, upload a photo or supply its HTTPS URL, and select **Publish on the website** when the listing is ready.
+- In **Listings**, add or edit a property, set its headline and land area, and choose the assigned agent. Add a cover photo, up to 10 gallery photos and up to four floor plans using image or PDF uploads or public HTTPS URLs. Select **Publish on the website** when the listing is ready. A sale listing can pre-fill the calculator using the public calculator price or a single numeric display price.
+- Invite an agent through **Staff accounts**. They can sign in, open **My agent profile**, add their photo and work contact details, and select **Show this profile on assigned listings**. Admins can manage all profiles under **Agents**. Public listing pages show contact details once both the profile and the listing are published.
 - In **Homepage banner**, edit the headline and description and choose a photo or an MP4 video. A video can have a still image that displays before playback. **Publish banner** applies the change to the homepage.
 - In **Pages**, create or edit an informational page. Use blank lines between paragraphs. Leave **Publish on the website** unchecked to save a draft. Published pages have a shareable address like `/content/?page=selling-with-nexa`.
 - In **Navigation**, use **Header menu** or **Footer menu** to manage the links shown on the site. Link to a page from the CRM, a built-in site path such as `/contact`, or an external HTTPS URL. Lower display order numbers appear first. Links to draft pages are hidden. Remove a page's menu links before deleting it.
 
-Supabase Storage serves uploaded photos and video from the `nexa-media` bucket. Use media intended for public viewing because the asset URL is public when the file is uploaded, including when its listing is a draft.
+Supabase Storage serves uploaded photos, video and floor plans from the `nexa-media` bucket. Use media intended for public viewing because the asset URL is public when the file is uploaded, including when its listing is a draft.
+
+The loan calculator runs in the visitor's browser. It models a principal-and-interest loan at a constant rate, with compounding on the selected repayment schedule. The estimates exclude lender fees and purchase costs. [Moneysmart mortgage calculator assumptions](https://moneysmart.gov.au/home-loans/mortgage-calculator)
 
 ### Temporary local backend
 

@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { parsePropertyFilters, type Property } from "@/lib/properties";
-import { backendConfigured, getSupabase, toProperty } from "@/lib/supabase";
+import { backendConfigured, getSupabase, listingSummary, toProperty } from "@/lib/supabase";
 import { PropertyDiscovery, type ListingSource } from "./property-discovery";
 
 export function PropertyDiscoveryFromUrl() {
@@ -21,7 +21,7 @@ export function PropertyDiscoveryFromUrl() {
       const rows: Property[] = [];
       const pageSize = 100;
       for (let start = 0; ; start += pageSize) {
-        const { data, error } = await supabase.from("listings").select("*").eq("published", true)
+        const { data, error } = await supabase.from("listings").select(listingSummary).eq("published", true)
           .order("listed_on", { ascending: false }).order("id")
           .range(start, start + pageSize - 1).abortSignal(controller.signal);
         if (controller.signal.aborted) return;

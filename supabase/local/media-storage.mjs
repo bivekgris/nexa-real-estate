@@ -4,11 +4,11 @@ import { mkdir, rm, stat } from "node:fs/promises";
 import { dirname, extname, join } from "node:path";
 import { pipeline } from "node:stream/promises";
 
-const mimeTypes = { ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".mp4": "video/mp4" };
+const mimeTypes = { ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".mp4": "video/mp4", ".pdf": "application/pdf" };
 
 export function localMediaStorage(root) {
   function location(bucket, key) {
-    if (bucket !== "nexa-media" || !/^(banner|listings)\/[a-f0-9-]+\.(jpg|png|webp|mp4)$/.test(key)) throw new Error("Invalid local media path");
+    if (bucket !== "nexa-media" || !/^(banner|listings|agents|floor-plans)\/[a-f0-9-]+\.(jpg|png|webp|mp4|pdf)$/.test(key)) throw new Error("Invalid local media path");
     return join(root, key);
   }
 
