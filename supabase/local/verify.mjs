@@ -5,7 +5,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 
-const dataPath = join(process.env.LOCALAPPDATA ?? homedir(), "NEXA", "LocalBackend");
+const dataPath = process.env.NEXA_LOCAL_BACKEND_DATA ?? join(process.env.LOCALAPPDATA ?? homedir(), "NEXA", "LocalBackend");
 const { publicKey } = JSON.parse(await readFile(join(dataPath, "settings.json"), "utf8"));
 const adminDetails = await readFile(join(dataPath, "temporary-admin.txt"), "utf8");
 const adminEmail = adminDetails.match(/^Email: (.+)$/m)?.[1];
@@ -107,4 +107,47 @@ try {
   await admin.from("appraisals").delete().eq("property_location", address);
 }
 
-console.log("Verified staff sign-in, editor creation restrictions, listing CRUD, appraisal permissions, and admin-only transactions.");
+const banner = successful(await admin.from("home_banner").select("*").eq("id", 1).single(), "Read banner");
+let sitePageId;
+let menuItemId;
+try {
+  const pageInput = { slug: `verification-${marker}`, title: address, body: "Temporary CMS verification" };
+  assert.ok((await editor.from("site_pages").insert(pageInput)).error, "Editors cannot create pages");
+  const page = successful(await admin.from("site_pages").insert(pageInput).select("id,updated_at").single(), "Admin saves a draft page");
+  sitePageId = page.id;
+  assert.equal(successful(await visitor.from("site_pages").select("id").eq("id", sitePageId), "Public page draft check").length, 0);
+  assert.equal(successful(await editor.from("site_pages").select("id").eq("id", sitePageId), "Editor page draft check").length, 0);
+
+  const menuInput = { label: address, placement: "header", position: 100, page_id: sitePageId };
+  assert.ok((await editor.from("site_menu_items").insert(menuInput)).error, "Editors cannot make menu links");
+  const menu = successful(await admin.from("site_menu_items").insert(menuInput).select("id").single(), "Admin links to a page");
+  menuItemId = menu.id;
+  assert.equal(successful(await visitor.from("site_menu_items").select("id").eq("id", menuItemId), "Draft page menu link check").length, 0);
+
+  successful(await admin.from("site_pages").update({ published: true, title: `${address} updated` })
+    .eq("id", sitePageId).eq("updated_at", page.updated_at).select("id").single(), "Admin edits and publishes a page");
+  assert.equal(successful(await visitor.from("site_pages").select("title").eq("id", sitePageId).single(), "Public page check").title, `${address} updated`);
+  const link = successful(await visitor.from("site_menu_items").select("label,site_pages(slug,published)")
+    .eq("id", menuItemId).single(), "Visitor reads link to the published page");
+  assert.equal(link.site_pages.slug, pageInput.slug);
+  successful(await admin.from("site_menu_items").update({ label: `${address} revised`, position: 200, visible: false })
+    .eq("id", menuItemId).select("id").single(), "Admin updates a menu link");
+  assert.equal(successful(await visitor.from("site_menu_items").select("id").eq("id", menuItemId), "Hidden link check").length, 0);
+  assert.equal((await admin.from("site_pages").delete().eq("id", sitePageId)).error?.code, "23503", "A linked page cannot be deleted");
+  successful(await admin.from("site_menu_items").delete().eq("id", menuItemId).select("id").single(), "Admin removes a menu link");
+  menuItemId = undefined;
+  successful(await admin.from("site_pages").delete().eq("id", sitePageId).select("id").single(), "Admin deletes the page");
+  sitePageId = undefined;
+
+  const denied = await editor.from("home_banner").update({ headline: address }).eq("id", 1).select("id").maybeSingle();
+  assert.equal(denied.data, null, "Editors cannot change the homepage banner");
+  successful(await admin.from("home_banner").update({ headline: address }).eq("id", 1)
+    .eq("updated_at", banner.updated_at).select("id").single(), "Admin updates the homepage banner");
+  assert.equal(successful(await visitor.from("home_banner").select("headline").eq("id", 1).single(), "Visitor sees the updated banner").headline, address);
+} finally {
+  if (menuItemId) await admin.from("site_menu_items").delete().eq("id", menuItemId);
+  if (sitePageId) await admin.from("site_pages").delete().eq("id", sitePageId);
+  await admin.from("home_banner").update({ headline: banner.headline }).eq("id", 1).eq("headline", address);
+}
+
+console.log("Verified staff permissions, listing, appraisal and transaction workflows, and CMS page and menu CRUD, draft visibility, and live banner updates.");

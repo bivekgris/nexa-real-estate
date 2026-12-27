@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { ListingType, Property } from "./properties";
+import { mediaUrl, type BannerInput, type BannerRecord, type MenuInput, type MenuRecord, type PageInput, type PageRecord } from "./site-content";
 
 export type StaffRole = "admin" | "editor";
 export type AppraisalStatus = "new" | "contacted" | "closed";
@@ -55,6 +56,12 @@ type Database = {
       listings: { Row: ListingRecord; Insert: ListingInput; Update: Partial<ListingInput>; Relationships: [] };
       appraisals: { Row: AppraisalRecord; Insert: AppraisalInput; Update: { status: AppraisalStatus }; Relationships: [] };
       transactions: { Row: TransactionRecord; Insert: TransactionInput; Update: Partial<TransactionInput>; Relationships: [] };
+      home_banner: { Row: BannerRecord; Insert: BannerInput; Update: BannerInput; Relationships: [] };
+      site_pages: { Row: PageRecord; Insert: PageInput; Update: Partial<PageInput>; Relationships: [] };
+      site_menu_items: {
+        Row: MenuRecord; Insert: MenuInput; Update: Partial<MenuInput>;
+        Relationships: [{ foreignKeyName: "site_menu_items_page_id_fkey"; columns: ["page_id"]; isOneToOne: false; referencedRelation: "site_pages"; referencedColumns: ["id"] }];
+      };
     };
     Views: Record<never, never>;
     Functions: { nexa_staff_role: { Args: never; Returns: StaffRole | null } };
@@ -88,7 +95,7 @@ export function toProperty(row: ListingRecord): Property {
     bedrooms: row.bedrooms,
     bathrooms: row.bathrooms,
     carSpaces: row.car_spaces,
-    image: row.image_url,
+    image: mediaUrl(row.image_url),
     imageDescription: row.image_url ? `Property at ${row.address}` : "",
     listedOn: row.listed_on,
   };

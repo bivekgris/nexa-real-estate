@@ -5,6 +5,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { CrmEmpty, CrmStatus, crmDate } from "@/components/crm-table";
 import { StaffAppraisals } from "@/components/staff-appraisals";
 import { StaffListings } from "@/components/staff-listings";
+import { StaffHomeBanner } from "@/components/staff-home-banner";
+import { StaffSiteNavigation } from "@/components/staff-site-navigation";
+import { StaffSitePages } from "@/components/staff-site-pages";
 import { StaffTransactions } from "@/components/staff-transactions";
 import type { AppraisalRecord, NexaBackend, StaffRole } from "@/lib/supabase";
 
@@ -13,11 +16,19 @@ const panels = {
   listings: { title: "Listings", mark: "⌂", description: "Manage drafts and the properties shown on the NEXA website." },
   appraisals: { title: "Appraisals", mark: "▤", description: "Review enquiries and follow up on appraisal requests." },
   transactions: { title: "Transactions", mark: "⇄", description: "Track property sales and leases through to completion." },
+  banner: { title: "Homepage banner", mark: "▣", description: "Update the homepage headline, background image or video." },
+  navigation: { title: "Navigation", mark: "☰", description: "Add, edit and order the links in the header and footer." },
+  pages: { title: "Pages", mark: "▤", description: "Create website pages, save drafts and publish when they’re ready." },
   accounts: { title: "Staff accounts", mark: "♙", description: "Create editor accounts for your team." },
 } as const;
 
 type Panel = keyof typeof panels;
-const teamPanel = (panel: Panel) => panel === "accounts" || panel === "transactions";
+const adminPanel = (panel: Panel) => panel !== "overview" && panel !== "listings" && panel !== "appraisals";
+
+function readPanel(admin: boolean): Panel {
+  const name = window.location.hash.slice(1) as Panel;
+  return Object.hasOwn(panels, name) && (admin || !adminPanel(name)) ? name : "overview";
+}
 type Summary = {
   published: number | null;
   drafts: number | null;
@@ -128,14 +139,21 @@ export function StaffCrm({ client, role, email, accounts, signOut }: {
   signOut: () => Promise<void>;
 }) {
   const admin = role === "admin";
-  const [selected, setSelected] = useState<Panel>(() => {
-    const name = window.location.hash.slice(1) as Panel;
-    return Object.hasOwn(panels, name) && (admin || !teamPanel(name)) ? name : "overview";
-  });
+  const [selected, setSelected] = useState(() => readPanel(admin));
   const [addListing, setAddListing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const panel = panels[selected];
   const roleName = admin ? "Administrator" : "Editor";
+
+  useEffect(() => {
+    function followLink() {
+      setSelected(readPanel(admin));
+      setAddListing(false);
+      setMenuOpen(false);
+    }
+    window.addEventListener("hashchange", followLink);
+    return () => window.removeEventListener("hashchange", followLink);
+  }, [admin]);
 
   function selectPanel(next: Panel, createListing = false) {
     setSelected(next);
@@ -153,7 +171,7 @@ export function StaffCrm({ client, role, email, accounts, signOut }: {
           <span>NEXA<small>Real estate CRM</small></span>
         </button>
         <nav className="crm-nav" aria-label="CRM navigation">
-          {(Object.keys(panels) as Panel[]).filter((name) => admin || !teamPanel(name)).map((name) => (
+          {(Object.keys(panels) as Panel[]).filter((name) => admin || !adminPanel(name)).map((name) => (
             <button type="button" key={name} aria-current={selected === name ? "page" : undefined} onClick={() => selectPanel(name)}>
               <span className="crm-nav-mark" aria-hidden="true">{panels[name].mark}</span>{panels[name].title}
             </button>
@@ -189,6 +207,9 @@ export function StaffCrm({ client, role, email, accounts, signOut }: {
           {selected === "listings" && <StaffListings client={client} startWithForm={addListing} />}
           {selected === "appraisals" && <StaffAppraisals client={client} canManage={admin} />}
           {selected === "transactions" && admin && <StaffTransactions client={client} />}
+          {selected === "banner" && admin && <StaffHomeBanner client={client} />}
+          {selected === "navigation" && admin && <StaffSiteNavigation client={client} />}
+          {selected === "pages" && admin && <StaffSitePages client={client} />}
           {selected === "accounts" && admin && accounts}
         </div>
       </div>

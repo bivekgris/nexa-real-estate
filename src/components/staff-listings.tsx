@@ -2,18 +2,20 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { CrmEmpty, CrmPager, CrmSearch, CrmTable, crmDate, crmPageSize, crmSearch, crmToday } from "@/components/crm-table";
+import { mediaUpload, StaffMediaField } from "@/components/staff-media-field";
 import type { ListingInput, ListingRecord, NexaBackend } from "@/lib/supabase";
 
 function ListingForm({ listing, busy, onSave, onCancel }: {
   listing: ListingRecord | null;
   busy: boolean;
-  onSave: (data: ListingInput) => Promise<void>;
+  onSave: (data: ListingInput, form: HTMLFormElement, fields: FormData) => Promise<void>;
   onCancel: () => void;
 }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const text = (name: string) => String(form.get(name) ?? "").trim();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const text = (name: string) => String(fields.get(name) ?? "").trim();
 
     void onSave({
       address: text("address"),
@@ -26,9 +28,9 @@ function ListingForm({ listing, busy, onSave, onCancel }: {
       bathrooms: Number(text("bathrooms")),
       car_spaces: Number(text("car_spaces")),
       image_url: text("image_url"),
-      published: form.has("published"),
+      published: fields.has("published"),
       listed_on: text("listed_on"),
-    });
+    }, form, fields);
   }
 
   return (
@@ -48,7 +50,7 @@ function ListingForm({ listing, busy, onSave, onCancel }: {
         <label>Car spaces<input name="car_spaces" type="number" min={0} max={30} required defaultValue={listing?.car_spaces ?? 0} /></label>
       </div>
       <label>Description<textarea name="description" rows={5} maxLength={5000} required defaultValue={listing?.description} /></label>
-      <label><span>HTTPS photo URL <span className="form-optional">(optional)</span></span><input name="image_url" type="url" pattern="https://.+" maxLength={2048} defaultValue={listing?.image_url} /></label>
+      <StaffMediaField name="image_url" label="Listing photo" kind="image" value={listing?.image_url} optional />
       <label className="form-checkbox"><input name="published" type="checkbox" defaultChecked={listing?.published} /> Publish on the website</label>
       <div className="staff-actions">
         <button type="submit" className="nexa-button" disabled={busy}>{busy ? "Saving…" : "Save listing"}</button>
@@ -89,17 +91,17 @@ export function StaffListings({ client, startWithForm = false }: { client: NexaB
     setEditing(listing);
   }
 
-  async function save(input: ListingInput) {
-    if (input.image_url) {
-      const url = URL.canParse(input.image_url) ? new URL(input.image_url) : null;
-      if (url?.protocol !== "https:" || url.username || url.password) {
-        setErrorMessage("Enter a public HTTPS URL for the photo.");
-        return;
-      }
-    }
+  async function save(input: ListingInput, form: HTMLFormElement, fields: FormData) {
     setBusy(true);
     setMessage("");
     setErrorMessage("");
+    try {
+      input.image_url = await mediaUpload(form, fields, "image_url", "listings", "image")(client);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "The listing photo could not be saved.");
+      setBusy(false);
+      return;
+    }
     const { data, error } = editing
       ? await client.from("listings").update(input).eq("id", editing.id)
         .eq("updated_at", editing.updated_at).select("id").maybeSingle()

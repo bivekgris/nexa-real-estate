@@ -307,6 +307,16 @@ body:has(.crm-shell) > .site-footer { display: none; }
 .crm-drawer-header h2 { font-size: 1.48rem; font-weight: 780; letter-spacing: -0.04em; }
 .crm-drawer-header .crm-chip { margin-top: 0.43rem; }
 .crm-drawer-body { padding: 1.2rem 1.35rem 1.5rem; }
+
+.cms-banner-panel { max-width: 50rem; }
+.cms-banner-form h2, .staff-panel .nexa-form h2 { font-size: 1.15rem; font-weight: 760; }
+.cms-form-fields { display: grid; gap: 0.9rem; min-width: 0; }
+.crm-media-field { display: grid; gap: 0.5rem; min-width: 0; padding: 0.75rem; border: 1px solid var(--crm-line); border-radius: 0.65rem; }
+.crm-media-field legend { padding-inline: 0.3rem; font-weight: 750; }
+.crm-media-field input[type="file"] { max-width: 100%; }
+.crm-media-field input::file-selector-button { margin-right: 0.6rem; font-weight: 700; cursor: pointer; }
+.crm-field-hint { color: var(--muted); font-size: 0.83rem; overflow-wrap: anywhere; }
+.cms-menu-address { max-width: 22rem; overflow-wrap: anywhere; }
 .crm-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.35rem; }
 .crm-details dt { color: var(--crm-muted); font-size: 0.76rem; }
 .crm-details dd { margin-top: 0.14rem; font-weight: 730; overflow-wrap: anywhere; }

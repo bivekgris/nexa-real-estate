@@ -41,7 +41,7 @@ The page finds that ID in `properties.ts` and displays its photo, price, descrip
 
 ## Public demo
 
-The GitHub Pages workflow builds a static copy of NEXA on pushes to `master`. In the local app, Next.js reads search filters on the server. In the public demo, the browser reads the same filters and applies them to the sample listings. Both versions use the same layout and property data.
+The GitHub Pages workflow builds a static copy of NEXA on pushes to `master`. When a Supabase backend is configured, the browser loads published listings, the homepage banner, navigation, and custom pages from Supabase. Publishing those records takes effect on the next page load without building the site again.
 
 ## Verify changes
 
@@ -59,13 +59,22 @@ The public site uses sample listings and an appraisal preview until you connect 
 
 The frontend can stay on GitHub Pages. Supabase handles sign-in, stores listings and appraisal requests, and checks permissions for each request.
 
-| Role | Listings | Appraisals | Staff accounts | Transactions |
-| --- | --- | --- | --- | --- |
-| Visitor | View published listings | Submit a request | | |
-| Editor | Add, edit, publish, and delete listings | View requests | | |
-| Admin | Add, edit, publish, and delete listings | View requests, update status, and delete | Create editors | Track sales and leases |
+| Role | Listings | Appraisals | Staff accounts | Transactions | Website content |
+| --- | --- | --- | --- | --- | --- |
+| Visitor | View published listings | Submit a request | | | View published content |
+| Editor | Add, edit, publish, and delete listings | View requests | | | View published content |
+| Admin | Add, edit, publish, and delete listings | View requests, update status, and delete | Create editors | Track sales and leases | Manage the banner, navigation, and pages |
 
 The CRM overview uses live counts from Supabase. Search and filter the listings, appraisal inbox, and transaction register in their own workspaces. In **Transactions**, an admin can record a sale or lease, update its status, and review the client, property, agent and amount.
+
+### Edit the public website
+
+- In **Listings**, add or edit a property, upload a photo or supply its HTTPS URL, and select **Publish on the website** when the listing is ready.
+- In **Homepage banner**, edit the headline and description and choose a photo or an MP4 video. A video can have a still image that displays before playback. **Publish banner** applies the change to the homepage.
+- In **Pages**, create or edit an informational page. Use blank lines between paragraphs. Leave **Publish on the website** unchecked to save a draft. Published pages have a shareable address like `/content/?page=selling-with-nexa`.
+- In **Navigation**, use **Header menu** or **Footer menu** to manage the links shown on the site. Link to a page from the CRM, a built-in site path such as `/contact`, or an external HTTPS URL. Lower display order numbers appear first. Links to draft pages are hidden. Remove a page's menu links before deleting it.
+
+Supabase Storage serves uploaded photos and video from the `nexa-media` bucket. Use media intended for public viewing because the asset URL is public when the file is uploaded, including when its listing is a draft.
 
 ### Temporary local backend
 
@@ -76,7 +85,7 @@ npm.cmd ci --prefix supabase/local
 npm.cmd start --prefix supabase/local
 ```
 
-The local process prints the path to the temporary admin's credentials file. Sign in at [127.0.0.1:3000/staff](http://127.0.0.1:3000/staff). Use an initial password when creating a local editor. This test backend stores accounts and data in local app data, and it applies the same listing and appraisal permissions as the hosted migration. Run `npm.cmd run verify --prefix supabase/local` while the backend is running to test both roles with sample records.
+The local process prints the path to the temporary admin's credentials file. Sign in at [127.0.0.1:3000/staff](http://127.0.0.1:3000/staff). Use an initial password when creating a local editor. This test backend stores accounts, data and uploads in local app data, and it applies the same content permissions as the hosted migrations. Run `npm.cmd run verify --prefix supabase/local` while the backend is running to test both roles with sample records.
 
 ### Hosted backend
 

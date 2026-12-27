@@ -4,17 +4,19 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
-import { App } from "@supabase/lite";
-import { createPgliteConnection } from "@supabase/lite/pglite";
 import { handleCreateEditor } from "../functions/create-editor/handler.ts";
+import { localMediaStorage } from "./media-storage.mjs";
 
 if (process.env.NODE_ENV === "production") throw new Error("Use a production Supabase deployment for a public site.");
+process.env.EXPERIMENTAL_STORAGE = "1";
+const { App } = await import("@supabase/lite");
+const { createPgliteConnection } = await import("@supabase/lite/pglite");
 
 const webUrl = "http://127.0.0.1:3000";
 const apiAddress = "127.0.0.1:54321";
 const apiUrl = `http://${apiAddress}`;
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const dataPath = join(process.env.LOCALAPPDATA ?? homedir(), "NEXA", "LocalBackend");
+const dataPath = process.env.NEXA_LOCAL_BACKEND_DATA ?? join(process.env.LOCALAPPDATA ?? homedir(), "NEXA", "LocalBackend");
 const credentialPath = join(dataPath, "temporary-admin.txt");
 const settingsPath = join(dataPath, "settings.json");
 
@@ -42,7 +44,9 @@ const app = new App({
     email: { enable_confirmations: false },
   },
   studio: { enabled: false },
+  storage: { enabled: true, file_size_limit: "20MiB" },
 });
+app._storageAdapter = localMediaStorage(join(dataPath, "storage"));
 await app.ensureSystemSchema();
 
 const migrations = join(root, "supabase", "migrations");
@@ -71,7 +75,7 @@ const makeClient = () => app.getClient({ auth: { persistSession: false, autoRefr
 // Lite applies broad development grants when it first detects RLS. Restore NEXA's grants before listening.
 const warmup = await makeClient().from("listings").select("id").limit(1);
 if (warmup.error) throw new Error(`Could not initialise local listing permissions: ${warmup.error.message}`);
-for (const file of ["202612170002_staff_grants.sql", "202612180002_staff_transaction_grants.sql"]) {
+for (const file of (await readdir(migrations)).filter((name) => name.endsWith("_grants.sql")).sort()) {
   await connection.driver.exec(await readFile(join(migrations, file), "utf8"));
 }
 await connection.driver.exec("alter default privileges in schema public revoke all on tables from anon, authenticated;");
@@ -112,6 +116,7 @@ if (existingEnv !== localEnv) console.log("The existing .env.local was preserved
 const routes = new Set([
   "/auth/v1/token", "/auth/v1/logout", "/auth/v1/user",
   "/rest/v1/listings", "/rest/v1/appraisals", "/rest/v1/transactions", "/rest/v1/rpc/nexa_staff_role",
+  "/rest/v1/home_banner", "/rest/v1/site_pages", "/rest/v1/site_menu_items",
 ]);
 const allowedOrigins = new Set([webUrl, "http://localhost:3000"]);
 
@@ -122,13 +127,14 @@ const server = serve({
     const { host, pathname } = new URL(request.url);
     const origin = request.headers.get("origin");
     if (host !== apiAddress || (origin && !allowedOrigins.has(origin))) return new Response(null, { status: 403 });
-    if (!routes.has(pathname) && pathname !== "/functions/v1/create-editor") return new Response(null, { status: 404 });
+    const siteMedia = /^\/storage\/v1\/object\/(public\/)?nexa-media\/(banner|listings)\/[a-f0-9-]+\.(jpg|png|webp|mp4)$/.test(pathname);
+    if (!routes.has(pathname) && !siteMedia && pathname !== "/functions/v1/create-editor") return new Response(null, { status: 404 });
 
     const cors = new Headers();
     if (origin) {
       cors.set("Access-Control-Allow-Origin", origin);
       cors.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS, POST, PUT, PATCH, DELETE");
-      cors.set("Access-Control-Allow-Headers", "authorization, apikey, content-type, x-client-info, x-supabase-api-version, prefer, accept-profile, content-profile, range, range-unit");
+      cors.set("Access-Control-Allow-Headers", "authorization, apikey, content-type, x-client-info, x-supabase-api-version, prefer, accept-profile, content-profile, range, range-unit, x-upsert");
       cors.set("Access-Control-Expose-Headers", "content-range, range, preference-applied");
       cors.set("Vary", "Origin");
     }

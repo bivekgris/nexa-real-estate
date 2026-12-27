@@ -1,0 +1,89 @@
+import { publicPath } from "./site-paths";
+
+export type BannerInput = {
+  eyebrow: string;
+  headline: string;
+  accent: string;
+  description: string;
+  media_type: "image" | "video";
+  media_source: string;
+  poster_source: string;
+};
+
+export type BannerRecord = BannerInput & { id: number; updated_at: string };
+
+export type PageInput = { slug: string; title: string; summary: string; body: string; published: boolean };
+export type PageRecord = PageInput & { id: string; updated_at: string };
+
+export type MenuInput = {
+  label: string;
+  placement: "header" | "footer";
+  position: number;
+  highlighted: boolean;
+  visible: boolean;
+  page_id: string | null;
+  href: string | null;
+};
+
+export type MenuRecord = MenuInput & { id: string; updated_at: string };
+
+export const defaultBanner: BannerInput = {
+  eyebrow: "Adelaide real estate",
+  headline: "Find your place",
+  accent: "in Adelaide.",
+  description: "Browse homes for sale and rent across Adelaide, from the city to the coast.",
+  media_type: "video",
+  media_source: "/hero/home-interior.mp4",
+  poster_source: "/hero/home-interior.webp",
+};
+
+export const defaultNavigation = {
+  header: [
+    { label: "Buy", href: "/?type=buy#listings" },
+    { label: "Rent", href: "/?type=rent#listings" },
+    { label: "Services", href: "/#services" },
+    { label: "About", href: "/#about" },
+    { label: "Contact", href: "/contact" },
+    { label: "Find a home", href: "/#search", highlighted: true },
+  ],
+  footer: [
+    { label: "Property guides", href: "/#guides" },
+    { label: "Appraisals", href: "/appraisal" },
+    { label: "Contact us", href: "/contact" },
+  ],
+} satisfies Record<MenuInput["placement"], PublicMenuLink[]>;
+
+export type PublicMenuLink = { id?: string; label: string; href: string; highlighted?: boolean };
+export const pageSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export function contentHref(slug: string) {
+  return `/content/?page=${encodeURIComponent(slug)}`;
+}
+
+function httpsUrl(value: string) {
+  if (!value.startsWith("https://") || /[\s\\]/.test(value) || !URL.canParse(value)) return false;
+  const parsed = new URL(value);
+  return Boolean(parsed.hostname && !parsed.username && !parsed.password);
+}
+
+export function isMenuHref(value: string) {
+  return (value.startsWith("/") && !value.startsWith("//") && !/[\s\\]/.test(value)) || httpsUrl(value);
+}
+
+export const mediaBucket = "nexa-media";
+export type MediaFolder = "banner" | "listings";
+export type MediaKind = "image" | "video";
+const mediaReference = /^nexa-media\/(banner|listings)\/[a-f0-9-]+\.(jpg|png|webp|mp4)$/;
+
+export function isMediaSource(value: string, folder: MediaFolder, kind: MediaKind) {
+  if (httpsUrl(value)) return true;
+  if (folder === "banner" && value === (kind === "video" ? defaultBanner.media_source : defaultBanner.poster_source)) return true;
+  return mediaReference.test(value) && value.startsWith(`${mediaBucket}/${folder}/`) && (value.endsWith(".mp4") === (kind === "video"));
+}
+
+export function mediaUrl(value: string) {
+  if (value === defaultBanner.media_source || value === defaultBanner.poster_source) return publicPath(value);
+  const backendUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+  if (backendUrl && mediaReference.test(value)) return `${backendUrl}/storage/v1/object/public/${value}`;
+  return httpsUrl(value) ? value : "";
+}

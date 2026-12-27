@@ -38,14 +38,7 @@ export function PropertyDiscovery({ filters, listings }: { filters: PropertyFilt
 
   return (
     <main id="main">
-      <section className="discovery" aria-labelledby="hero-title">
-        <div className="shell discovery-content">
-          <header className="discovery-intro">
-            <p className="eyebrow intro-location">Adelaide real estate</p>
-            <h1 id="hero-title">Find your place <span>in Adelaide.</span></h1>
-            <p>Browse homes for sale and rent across Adelaide, from the city to the coast.</p>
-          </header>
-
+      <HeroBanner>
           <form key={listingHref(type, suburb, minBeds)} id="search" className="search-form" action={publicPath("/#listings")} method="get" aria-label="Find a property">
             <fieldset className="search-types">
               <legend className="sr-only">Listing type</legend>
@@ -74,9 +67,7 @@ export function PropertyDiscovery({ filters, listings }: { filters: PropertyFilt
               </button>
             </div>
           </form>
-        </div>
-        <HeroBanner />
-      </section>
+      </HeroBanner>
 
       <AboutNexa />
       <NexaServices />

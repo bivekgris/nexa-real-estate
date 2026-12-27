@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { publicPath } from "@/lib/site-paths";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { defaultBanner, mediaUrl } from "@/lib/site-content";
+import { getSupabase } from "@/lib/supabase";
 
-export function HeroBanner() {
+function HeroVideo({ source, poster }: { source: string; poster: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [hasVideoError, setHasVideoError] = useState(false);
@@ -43,8 +44,8 @@ export function HeroBanner() {
       <video
         ref={videoRef}
         className="hero-video"
-        src={publicPath("/hero/home-interior.mp4")}
-        poster={publicPath("/hero/home-interior.webp")}
+        src={source}
+        poster={poster || undefined}
         preload="none"
         muted
         loop
@@ -65,5 +66,37 @@ export function HeroBanner() {
         {isPlaying ? "Pause video" : "Play video"}
       </button>
     </>
+  );
+}
+
+export function HeroBanner({ children }: { children: ReactNode }) {
+  const [banner, setBanner] = useState(defaultBanner);
+  useEffect(() => {
+    const client = getSupabase();
+    if (!client) return;
+    const controller = new AbortController();
+    void client.from("home_banner").select("*").eq("id", 1).abortSignal(controller.signal).maybeSingle().then(({ data }) => {
+      if (data && !controller.signal.aborted) setBanner(data);
+    });
+    return () => controller.abort();
+  }, []);
+
+  const source = mediaUrl(banner.media_source);
+  return (
+    <section className="discovery" aria-labelledby="hero-title">
+      <div className="shell discovery-content">
+        <header className="discovery-intro">
+          <p className="eyebrow intro-location">{banner.eyebrow}</p>
+          <h1 id="hero-title">{banner.headline}{banner.accent && <> <span>{banner.accent}</span></>}</h1>
+          <p>{banner.description}</p>
+        </header>
+        {children}
+      </div>
+      {source && (banner.media_type === "video"
+        ? <HeroVideo key={source} source={source} poster={mediaUrl(banner.poster_source)} />
+        // Remote media is selected by staff at runtime and is served directly by its host.
+        // eslint-disable-next-line @next/next/no-img-element
+        : <img src={source} className="hero-video" alt="" fetchPriority="high" />)}
+    </section>
   );
 }
