@@ -319,6 +319,14 @@ body:has(.crm-shell) > .site-footer { display: none; }
 .cms-menu-address { max-width: 22rem; overflow-wrap: anywhere; }
 .listing-attachment { display: grid; gap: 0.3rem; }
 .listing-attachment > button { justify-self: end; }
+.staff-gallery-list { display: grid; gap: 0.35rem; }
+.staff-gallery-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem 0.8rem; padding: 0.4rem 0.55rem; border: 1px solid var(--crm-line); border-radius: 0.45rem; }
+.staff-gallery-list li > span, .staff-gallery-list li > a { min-width: 0; overflow-wrap: anywhere; }
+.staff-gallery-list a { color: var(--blue-dark); font-weight: 650; }
+.staff-gallery-actions, .staff-gallery-link { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.staff-gallery-actions button { padding: 0.25rem 0.45rem; }
+.staff-gallery-link { align-items: end; }
+.staff-gallery-link label { flex: 1 1 12rem; }
 .crm-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.35rem; }
 .crm-details dt { color: var(--crm-muted); font-size: 0.76rem; }
 .crm-details dd { margin-top: 0.14rem; font-weight: 730; overflow-wrap: anywhere; }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { MediaPhoto } from "@/components/media-photo";
 import { defaultBanner, mediaUrl } from "@/lib/site-content";
 import { getSupabase } from "@/lib/supabase";
 
@@ -94,9 +95,7 @@ export function HeroBanner({ children }: { children: ReactNode }) {
       </div>
       {source && (banner.media_type === "video"
         ? <HeroVideo key={source} source={source} poster={mediaUrl(banner.poster_source)} />
-        // Remote media is selected by staff at runtime and is served directly by its host.
-        // eslint-disable-next-line @next/next/no-img-element
-        : <img src={source} className="hero-video" alt="" fetchPriority="high" />)}
+        : <MediaPhoto src={source} className="hero-video" alt="" eager mobilePreview />)}
     </section>
   );
 }

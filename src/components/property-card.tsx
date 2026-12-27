@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Property } from "@/lib/properties";
+import { mediaPreviewUrl } from "@/lib/site-content";
 import { publicPath } from "@/lib/site-paths";
 
 export function PropertyCard({ property, live = false }: { property: Property; live?: boolean }) {
@@ -12,7 +13,7 @@ export function PropertyCard({ property, live = false }: { property: Property; l
         <div className="property-photo">
           {property.image && (
             <Image
-              src={live ? property.image : publicPath(property.image)}
+              src={live ? mediaPreviewUrl(property.image) : publicPath(property.image)}
               alt={property.imageDescription}
               fill
               unoptimized={live || undefined}

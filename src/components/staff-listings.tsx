@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CrmEmpty, CrmPager, CrmSearch, CrmTable, crmDate, crmPageSize, crmSearch, crmToday } from "@/components/crm-table";
-import { formText, mediaUpload, StaffMediaField } from "@/components/staff-media-field";
+import { formText, mediaUpload, prepareMediaUpload, StaffMediaField } from "@/components/staff-media-field";
+import { StaffGalleryField, type GalleryEntry } from "@/components/staff-gallery-field";
 import { maximumHomePrice } from "@/lib/home-loan";
 import type { AgentRecord, FullListingRecord, ListingExtras, ListingInput, NexaBackend } from "@/lib/supabase";
 
@@ -35,9 +36,7 @@ function AgentPicker({ client, assigned }: { client: NexaBackend; assigned?: str
   );
 }
 
-function ListingAttachments({ field, title, initial, kind, max }: {
-  field: "gallery" | "floor_plan"; title: string; initial: string[]; kind: "image" | "floor plan"; max: number;
-}) {
+function ListingFloorPlanFields({ initial }: { initial: string[] }) {
   const [attachments, setAttachments] = useState(() => initial.map((value, id) => ({ id, value })));
   const nextId = useRef(initial.length);
 
@@ -47,16 +46,17 @@ function ListingAttachments({ field, title, initial, kind, max }: {
   }
 
   return (
-    <div className="cms-form-fields">
+    <fieldset className="crm-media-field">
+      <legend>Floor plans ({attachments.length}/4)</legend>
       {attachments.map(({ id, value }, index) => (
         <div className="listing-attachment" key={id}>
-          <input type="hidden" name={`${field}_fields`} value={`${field}_${id}`} />
-          <StaffMediaField name={`${field}_${id}`} label={`${kind === "image" ? "Gallery photo" : "Floor plan"} ${index + 1}`} kind={kind} value={value} />
-          <button className="staff-text-action" type="button" aria-label={`Remove ${kind === "image" ? "gallery photo" : "floor plan"} ${index + 1}`} onClick={() => setAttachments((items) => items.filter((item) => item.id !== id))}>Remove</button>
+          <input type="hidden" name="floor_plan_fields" value={`floor_plan_${id}`} />
+          <StaffMediaField name={`floor_plan_${id}`} label={`Floor plan ${index + 1}`} kind="floor plan" value={value} />
+          <button className="staff-text-action" type="button" aria-label={`Remove floor plan ${index + 1}`} onClick={() => setAttachments((items) => items.filter((item) => item.id !== id))}>Remove</button>
         </div>
       ))}
-      {attachments.length < max && <div><button type="button" className="staff-secondary" onClick={add}>+ {title}</button></div>}
-    </div>
+      {attachments.length < 4 && <div><button type="button" className="staff-secondary" onClick={add}>+ Add floor plan</button></div>}
+    </fieldset>
   );
 }
 
@@ -64,10 +64,11 @@ function ListingForm({ client, listing, busy, onSave, onCancel }: {
   client: NexaBackend;
   listing: FullListingRecord | null;
   busy: boolean;
-  onSave: (data: ListingFormInput, form: HTMLFormElement, fields: FormData) => Promise<void>;
+  onSave: (data: ListingFormInput, form: HTMLFormElement, fields: FormData, gallery: GalleryEntry[], photoSaved: (id: number, source: string) => void) => Promise<void>;
   onCancel: () => void;
 }) {
   const [type, setType] = useState(listing?.type ?? "buy");
+  const [gallery, setGallery] = useState<GalleryEntry[]>(() => (listing?.gallery_urls ?? []).map((source, id) => ({ source, id })));
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -94,7 +95,7 @@ function ListingForm({ client, listing, busy, onSave, onCancel }: {
       calculator_price: type === "buy" ? Number(text("calculator_price")) || null : null,
       gallery_urls: [],
       floor_plan_urls: [],
-    }, form, fields);
+    }, form, fields, gallery, (id, source) => setGallery((current) => current.map((entry) => entry.id === id ? { id, source } : entry)));
   }
 
   return (
@@ -124,8 +125,8 @@ function ListingForm({ client, listing, busy, onSave, onCancel }: {
       <label>Listing headline<input name="headline" maxLength={120} defaultValue={listing?.headline} /></label>
       <label>Description<textarea name="description" rows={5} maxLength={5000} required defaultValue={listing?.description} /></label>
       <StaffMediaField name="image_url" label="Cover photo" kind="image" value={listing?.image_url} optional />
-      <ListingAttachments field="gallery" title="Add gallery photo" kind="image" initial={listing?.gallery_urls ?? []} max={10} />
-      <ListingAttachments field="floor_plan" title="Add floor plan" kind="floor plan" initial={listing?.floor_plan_urls ?? []} max={4} />
+      <StaffGalleryField photos={gallery} setPhotos={setGallery} />
+      <ListingFloorPlanFields initial={listing?.floor_plan_urls ?? []} />
       <label className="form-checkbox"><input name="published" type="checkbox" defaultChecked={listing?.published} /> Publish on the website</label>
       </fieldset>
       <div className="staff-actions">
@@ -167,25 +168,35 @@ export function StaffListings({ client, startWithForm = false }: { client: NexaB
     setEditing(listing);
   }
 
-  async function save(input: ListingFormInput, form: HTMLFormElement, fields: FormData) {
+  async function save(input: ListingFormInput, form: HTMLFormElement, fields: FormData, gallery: GalleryEntry[], photoSaved: (id: number, source: string) => void) {
     setBusy(true);
     setMessage("");
     setErrorMessage("");
     try {
       const cover = mediaUpload(form, fields, "image_url", "listings", "image");
-      const gallery = fields.getAll("gallery_fields").map((name) => mediaUpload(form, fields, String(name), "listings", "image"));
+      const photos = gallery.map((entry) => ({ ...entry, upload: entry.file && prepareMediaUpload(entry.file, "listings", "image") }));
       const floorPlans = fields.getAll("floor_plan_fields").map((name) => mediaUpload(form, fields, String(name), "floor-plans", "floor plan"));
       input.image_url = await cover(client);
-      for (const upload of gallery) input.gallery_urls.push(await upload(client));
+      const uploadCount = photos.filter((photo) => photo.upload).length;
+      let uploaded = 0;
+      for (const photo of photos) {
+        if (!photo.upload) { input.gallery_urls.push(photo.source); continue; }
+        setMessage(`Preparing and uploading gallery photo ${++uploaded} of ${uploadCount}…`);
+        const source = await photo.upload(client);
+        input.gallery_urls.push(source);
+        photoSaved(photo.id, source);
+      }
       for (const upload of floorPlans) input.floor_plan_urls.push(await upload(client));
       input.gallery_urls = [...new Set(input.gallery_urls.filter(Boolean))];
       input.floor_plan_urls = [...new Set(input.floor_plan_urls.filter(Boolean))];
       if (!input.image_url) input.image_url = input.gallery_urls[0] ?? "";
     } catch (error) {
+      setMessage("");
       setErrorMessage(error instanceof Error ? error.message : "The listing photo could not be saved.");
       setBusy(false);
       return;
     }
+    setMessage("");
     const { data, error } = editing
       ? await client.from("listings").update(input).eq("id", editing.id)
         .eq("updated_at", editing.updated_at).select("id").maybeSingle()

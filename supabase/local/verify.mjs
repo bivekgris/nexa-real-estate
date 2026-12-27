@@ -198,4 +198,39 @@ try {
   if (adminAgentId) await admin.from("agent_profiles").delete().eq("id", adminAgentId);
 }
 
-console.log("Verified CRM permissions, website content, agent profile ownership, listing assignments, media fields, and public contact visibility.");
+const area = `Verification ${marker}`;
+const relatedInput = {
+  suburb: area, type: "buy", category: "House", price: "$865,000", description: "Temporary related-listing test",
+  bathrooms: 2, car_spaces: 1, published: true,
+};
+const relatedRows = [];
+try {
+  const photos = Array.from({ length: 24 }, (_, index) => `https://example.com/photo-${index + 1}.webp`);
+  const created = successful(await editor.from("listings").insert([
+    { ...relatedInput, address: `${address} target`, bedrooms: 3, gallery_urls: photos },
+    { ...relatedInput, address: `${address} close match`, bedrooms: 3 },
+    { ...relatedInput, address: `${address} more bedrooms`, bedrooms: 5 },
+    { ...relatedInput, address: `${address} apartment`, bedrooms: 3, category: "Apartment" },
+    { ...relatedInput, address: `${address} rental`, bedrooms: 3, type: "rent" },
+    { ...relatedInput, address: `${address} draft`, bedrooms: 3, published: false },
+  ]).select("id,address"), "Editor creates listings with up to 24 gallery photos");
+  relatedRows.push(...created);
+  const target = relatedRows.find((row) => row.address.endsWith(" target"));
+  const draft = relatedRows.find((row) => row.address.endsWith(" draft"));
+  const related = successful(await visitor.rpc("nexa_related_listings", { target_listing_id: target.id }).select("address"), "Read three related properties");
+  assert.deepEqual(related.map((row) => row.address), [`${address} close match`, `${address} more bedrooms`, `${address} apartment`]);
+  assert.deepEqual(successful(await editor.rpc("nexa_related_listings", { target_listing_id: draft.id }), "Draft listings get no public recommendations"), []);
+  assert.ok((await editor.from("listings").update({ gallery_urls: [...photos, "https://example.com/photo-25.webp"] }).eq("id", target.id)).error, "The gallery cap is enforced by the database");
+
+  const photoKey = `listings/${randomBytes(16).toString("hex")}/full.webp`;
+  const webp = new Blob([new Uint8Array(768 * 1024 + 1)], { type: "image/webp" });
+  assert.ok((await editor.storage.from("nexa-photos").upload(photoKey, webp, { contentType: "image/webp" })).error, "Storage rejects oversized photo uploads");
+  const jpeg = new Blob([new Uint8Array([255, 216, 255, 217])], { type: "image/jpeg" });
+  assert.ok((await editor.storage.from("nexa-photos").upload(photoKey, jpeg, { contentType: "image/jpeg" })).error, "Storage requires WebP images");
+  const legacyKey = `listings/${randomBytes(16).toString("hex")}.jpg`;
+  assert.ok((await editor.storage.from("nexa-media").upload(legacyKey, jpeg, { contentType: "image/jpeg" })).error, "The legacy upload endpoint cannot bypass photo optimisations");
+} finally {
+  if (relatedRows.length) await admin.from("listings").delete().in("id", relatedRows.map((row) => row.id));
+}
+
+console.log("Verified CRM permissions, listing contacts, similar-property ranking, gallery limits, and photo storage rules.");

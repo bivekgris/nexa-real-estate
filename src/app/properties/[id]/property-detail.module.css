@@ -65,7 +65,7 @@
 .gallery[data-photo-count="3"] { grid-template-rows: repeat(2, minmax(0, 1fr)); }
 .gallery[data-photo-count="3"] > :first-child { grid-row: span 2; }
 .galleryPhoto { position: relative; overflow: hidden; min-width: 0; border-radius: 0.85rem; background: var(--tint); cursor: zoom-in; }
-.galleryPhoto img { object-fit: cover; transition: transform 220ms ease; }
+.galleryPhoto img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 220ms ease; }
 .galleryPhoto:hover img { transform: scale(1.035); }
 .mediaActions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
 .mediaButton { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.55rem 0.82rem; border: 1px solid var(--line); border-radius: 0.55rem; background: var(--white); color: var(--blue-dark); font-size: 0.88rem; font-weight: 750; cursor: pointer; }
@@ -75,7 +75,13 @@
 .dialogBar { display: flex; align-items: center; justify-content: space-between; gap: 0.55rem; padding: 0.8rem 1rem; }
 .dialogBar h2 { font-weight: 750; }
 .dialogImage { position: relative; width: 100%; height: min(68vh, 45rem); background: var(--paper); }
-.dialogImage img { object-fit: contain; }
+.dialogImage img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.mediaTabs { display: flex; flex-wrap: wrap; gap: 0.35rem; width: fit-content; padding: 0.26rem; margin-bottom: 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: var(--paper); }
+.mediaTabs button { padding: 0.48rem 0.85rem; border-radius: 0.45rem; color: var(--muted); font-size: 0.9rem; font-weight: 750; cursor: pointer; }
+.mediaTabs button[aria-selected="true"] { background: var(--blue-dark); color: var(--white); }
+.mediaTabs button:hover:not([aria-selected="true"]) { background: var(--tint); }
+.mediaPanel:focus-visible { border-radius: 0.7rem; }
+.mediaEmpty { padding: 1.05rem; border: 1px dashed var(--line); border-radius: 0.65rem; color: var(--muted); }
 
 .overview {
   display: grid;
@@ -111,11 +117,18 @@
 .calculatorLink { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.78rem 1rem; border: 1px solid var(--line); border-radius: 0.6rem; color: var(--blue-dark); font-size: 0.91rem; font-weight: 750; }
 .calculatorLink:hover { background: var(--tint); }
 
-.planGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.8rem; margin-top: 0.8rem; }
+.planGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.8rem; }
 .planCard { display: grid; gap: 0.65rem; padding: 0.8rem; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--paper); color: var(--blue-dark); font-size: 0.9rem; font-weight: 750; }
 .planCard:hover { text-decoration: underline; text-underline-offset: 0.23em; }
 .planImage { position: relative; height: 12rem; background: var(--white); }
-.planImage img { object-fit: contain; }
+.planImage img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+.related { margin-top: clamp(2.1rem, 5vw, 4rem); padding-top: clamp(1.3rem, 3vw, 2.25rem); border-top: 1px solid var(--line); }
+.relatedHeader { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 1rem; margin-bottom: 1rem; }
+.relatedHeader h2 { font-size: clamp(1.55rem, 3vw, 2.15rem); font-weight: 750; letter-spacing: -0.045em; }
+.relatedHeader a { color: var(--blue-dark); font-size: 0.9rem; font-weight: 750; }
+.relatedHeader a:hover { text-decoration: underline; text-underline-offset: 0.23em; }
+.relatedEmpty { color: var(--muted); }
 
 .loan { padding: clamp(1.15rem, 4vw, 2.6rem); margin-top: clamp(2.1rem, 5vw, 4rem); border: 1px solid var(--line); border-radius: 0.95rem; background: #f5f7fa; }
 .loanHeader { margin-bottom: 1.25rem; }

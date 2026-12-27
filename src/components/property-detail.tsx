@@ -2,8 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { HomeLoanCalculator } from "@/components/home-loan-calculator";
 import { ListingGallery } from "@/components/listing-gallery";
+import { RelatedProperties } from "@/components/related-properties";
 import { numericListingPrice } from "@/lib/home-loan";
 import type { Property, PublicAgent } from "@/lib/properties";
+import { mediaPreviewUrl } from "@/lib/site-content";
 import { publicPath } from "@/lib/site-paths";
 import styles from "@/app/properties/[id]/property-detail.module.css";
 
@@ -39,7 +41,7 @@ export function PropertyDetail({ property, live = false }: { property: Property;
         </div>
       </header>
 
-      <ListingGallery photos={photos} hasFloorPlans={floorPlans.length > 0} live={live} />
+      <ListingGallery photos={photos} floorPlans={floorPlans} />
 
       <div className={styles.overview}>
         <div className={styles.contentColumn}>
@@ -55,7 +57,6 @@ export function PropertyDetail({ property, live = false }: { property: Property;
             <h2 id="about-property">{headline}</h2>
             {property.description.split(/\r?\n(?:[ \t]*\r?\n)+/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
           </section>
-          {floorPlans.length > 0 && <FloorPlans plans={floorPlans} address={property.address} />}
         </div>
         <aside className={styles.contactColumn} aria-label="Property enquiries">
           <AgentCard agent={details?.agent ?? null} address={`${property.address}, ${property.suburb}`} />
@@ -63,6 +64,7 @@ export function PropertyDetail({ property, live = false }: { property: Property;
         </aside>
       </div>
       {forSale && <HomeLoanCalculator propertyPrice={details?.calculatorPrice ?? numericListingPrice(property.price)} />}
+      <RelatedProperties property={{ id: property.id, type: property.type, suburb: property.suburb, category: property.category, bedrooms: property.bedrooms }} live={live} />
     </main>
   );
 }
@@ -78,7 +80,7 @@ function AgentCard({ agent, address }: { agent: PublicAgent | null; address: str
           <div className={styles.agentProfile}>
             <div className={styles.agentPhoto} aria-hidden="true">
               {agent.photo_url
-                ? <Image src={agent.photo_url} alt="" fill unoptimized sizes="68px" />
+                ? <Image src={mediaPreviewUrl(agent.photo_url)} alt="" fill unoptimized sizes="68px" />
                 : agent.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("")}
             </div>
             <div><strong>{agent.name}</strong>{agent.job_title && <p>{agent.job_title}</p>}</div>
@@ -92,27 +94,6 @@ function AgentCard({ agent, address }: { agent: PublicAgent | null; address: str
       ) : (
         <div className={styles.agentActions}><Link href="/contact">Contact NEXA</Link></div>
       )}
-    </section>
-  );
-}
-
-function FloorPlans({ plans, address }: { plans: string[]; address: string }) {
-  return (
-    <section id="floor-plans" className={styles.floorPlans} aria-labelledby="floor-plans-title">
-      <h2 id="floor-plans-title">{plans.length === 1 ? "Floor plan" : "Floor plans"}</h2>
-      <div className={styles.planGrid}>
-        {plans.map((source, index) => {
-          const pdf = /\.pdf$/i.test(new URL(source).pathname);
-          return (
-            <a key={source} href={source} target="_blank" rel="noreferrer" className={styles.planCard}>
-              {!pdf && <span className={styles.planImage}>
-                <Image src={source} alt={`Floor plan ${index + 1} for ${address}`} fill unoptimized sizes="(max-width: 600px) 90vw, 420px" />
-              </span>}
-              <span>{plans.length === 1 ? "Open floor plan" : `Open floor plan ${index + 1}`}{pdf ? " (PDF)" : ""} <span aria-hidden="true">↗</span></span>
-            </a>
-          );
-        })}
-      </div>
     </section>
   );
 }

@@ -82,6 +82,7 @@ type Database = {
     Functions: {
       nexa_staff_role: { Args: never; Returns: StaffRole | null };
       nexa_listing_agent: { Args: { listing_id: string }; Returns: PublicAgent[] };
+      nexa_related_listings: { Args: { target_listing_id: string }; Returns: FullListingRecord[] };
     };
   };
 };

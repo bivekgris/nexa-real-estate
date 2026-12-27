@@ -127,6 +127,8 @@ body {
   pointer-events: none;
 }
 
+.media-picture { display: contents; }
+
 .hero-video {
   z-index: -2;
   object-fit: cover;

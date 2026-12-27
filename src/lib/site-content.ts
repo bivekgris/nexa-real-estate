@@ -71,13 +71,20 @@ export function isMenuHref(value: string) {
 }
 
 export const mediaBucket = "nexa-media";
+export const photoBucket = "nexa-photos";
 export type MediaFolder = "banner" | "listings" | "agents" | "floor-plans";
 export type MediaKind = "image" | "video" | "floor plan";
 const mediaReference = /^nexa-media\/(banner|listings|agents|floor-plans)\/[a-f0-9-]+\.(jpg|png|webp|mp4|pdf)$/;
+const photoReference = /^nexa-photos\/(banner|listings|agents|floor-plans)\/[a-f0-9-]+\/full\.webp$/;
+const storageBase = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+const publicStorage = storageBase && `${storageBase}/storage/v1/object/public/`;
+
+export const maxGalleryPhotos = 24;
 
 export function isMediaSource(value: string, folder: MediaFolder, kind: MediaKind) {
   if (httpsUrl(value)) return true;
   if (folder === "banner" && value === (kind === "video" ? defaultBanner.media_source : defaultBanner.poster_source)) return true;
+  if (photoReference.test(value)) return kind !== "video" && value.startsWith(`${photoBucket}/${folder}/`);
   if (!mediaReference.test(value) || !value.startsWith(`${mediaBucket}/${folder}/`)) return false;
   if (kind === "video") return value.endsWith(".mp4");
   return !value.endsWith(".mp4") && (kind === "floor plan" || !value.endsWith(".pdf"));
@@ -85,7 +92,11 @@ export function isMediaSource(value: string, folder: MediaFolder, kind: MediaKin
 
 export function mediaUrl(value: string) {
   if (value === defaultBanner.media_source || value === defaultBanner.poster_source) return publicPath(value);
-  const backendUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-  if (backendUrl && mediaReference.test(value)) return `${backendUrl}/storage/v1/object/public/${value}`;
+  if (publicStorage && (mediaReference.test(value) || photoReference.test(value))) return `${publicStorage}${value}`;
   return httpsUrl(value) ? value : "";
+}
+
+export function mediaPreviewUrl(url: string) {
+  if (!publicStorage || !url.startsWith(publicStorage) || !photoReference.test(url.slice(publicStorage.length))) return url;
+  return url.replace(/full\.webp$/, "preview.webp");
 }

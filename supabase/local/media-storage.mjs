@@ -8,8 +8,9 @@ const mimeTypes = { ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/w
 
 export function localMediaStorage(root) {
   function location(bucket, key) {
-    if (bucket !== "nexa-media" || !/^(banner|listings|agents|floor-plans)\/[a-f0-9-]+\.(jpg|png|webp|mp4|pdf)$/.test(key)) throw new Error("Invalid local media path");
-    return join(root, key);
+    if (bucket === "nexa-media" && /^(banner|listings|agents|floor-plans)\/[a-f0-9-]+\.(jpg|png|webp|mp4|pdf)$/.test(key)) return join(root, key);
+    if (bucket === "nexa-photos" && /^(banner|listings|agents|floor-plans)\/[a-f0-9-]+\/(full|preview)\.webp$/.test(key)) return join(root, bucket, key);
+    throw new Error("Invalid local media path");
   }
 
   async function headObject(bucket, key) {
